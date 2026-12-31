@@ -1,0 +1,17 @@
+{
+  "name": "liberty-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Liberty Chat Android app powered by Capacitor",
+  "scripts": {
+    "android:init": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
