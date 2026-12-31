@@ -181,7 +181,7 @@ async function openRoomInfo(room){
  const title=document.createElement("strong");title.textContent="🎙️ "+room.name;
  const close=document.createElement("button");close.type="button";close.textContent="إغلاق";close.onclick=closeRoomChat;
  head.append(title,close);
- if(room.cover_url){const cover=document.createElement("img");cover.className="room-cover";cover.src=room.cover_url;cover.alt="غلاف "+room.name;panel.append(head,cover);}else panel.append(head);
+ const cover=document.createElement("img");cover.className="room-cover";cover.src=room.cover_url||"";cover.alt="غلاف "+room.name;cover.style.display=room.cover_url?"block":"none";
  if(room.background_url){panel.style.backgroundImage="linear-gradient(#171426d9,#171426ed),url("+JSON.stringify(room.background_url)+")";panel.style.backgroundSize="cover";panel.style.backgroundPosition="center";}
  const sub=document.createElement("div");sub.className="room-chat-sub";sub.textContent="المحادثة النصية المباشرة — الرسائل تظهر للأعضاء المتصلين.";
  const tools=document.createElement("div");tools.className="room-tools";
@@ -195,7 +195,7 @@ async function openRoomInfo(room){
  const compose=document.createElement("form");compose.className="room-chat-compose";
  const input=document.createElement("input");input.id="roomChatInput";input.maxLength=4000;input.autocomplete="off";input.placeholder="اكتب رسالة للغرفة...";
  const send=document.createElement("button");send.type="submit";send.textContent="إرسال";
- compose.append(input,send);panel.append(head,sub,messages,compose);wrap.append(panel);document.body.append(wrap);
+ compose.append(input,send);panel.append(head,cover,sub,tools,messages,compose);wrap.append(panel);document.body.append(wrap);
  wrap.addEventListener("click",e=>{if(e.target===wrap)closeRoomChat();});
  const {data:rows,error}=await supabase.from("liberty_messages").select("id,room_id,sender_id,body,created_at").eq("room_id",room.id).order("created_at",{ascending:true}).limit(100);
  if(activeRoomId!==room.id)return;
