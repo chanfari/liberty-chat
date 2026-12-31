@@ -46,12 +46,15 @@
 
 /* Room customization and VIP UI */
 .room-cover{width:100%;height:104px;object-fit:cover;border-radius:13px;margin:2px 0 10px;border:1px solid #6a587d}.room-tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}.room-tools button{background:#352a49;color:#f0d69f;border:1px solid #66547c;border-radius:10px;padding:8px 10px;font-size:11px}.room-tools audio{width:100%;height:36px}.vip-panel{border:1px solid #8a6b45;background:linear-gradient(120deg,#30233b,#211a2e);border-radius:14px;padding:13px;margin:10px 0}.vip-panel strong{color:#f1d18b}.vip-panel small{display:block;color:#c6b9d3;line-height:1.8;margin-top:5px}.game-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.game-grid button{border:1px solid #5a4a70;background:#302741;color:#fff;border-radius:12px;padding:12px}.xo-board{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:270px;margin:15px auto}.xo-cell{aspect-ratio:1;border:1px solid #77628e;background:#211a30;color:#f4d58e;border-radius:12px;font-size:30px;font-weight:900}.game-status{text-align:center;color:#f1d18b;font-weight:700;margin:8px}
+/* Liberty Chat couple artwork supplied by the user */
+.landing-art{background:linear-gradient(180deg,#100e1b18,#100e1b55),url('assets/liberty-couple.jpg') center 38%/cover no-repeat;border:1px solid #d6ad6b66;border-radius:24px;box-shadow:0 12px 42px #0008}
+.landing-art>.orbit,.landing-art>.landing-core,.landing-art>.float-icon{display:none!important}
 </style>
 </head>
 <body>
 <section class="auth-landing" id="authLanding" dir="rtl">
 <div class="auth-glow glow-one"></div><div class="auth-glow glow-two"></div>
-<div class="landing-brand"><div class="landing-mark"><img src="assets/liberty-icon.svg" alt="Liberty Chat"></div><div><strong>LIBERTY <span>CHAT</span></strong><small>YOUR WORLD. YOUR VOICE.</small></div></div>
+<div class="landing-brand"><div class="landing-mark"><img src="assets/liberty-couple.jpg" alt="Liberty Chat"></div><div><strong>LIBERTY <span>CHAT</span></strong><small>YOUR WORLD. YOUR VOICE.</small></div></div>
 <div class="landing-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="landing-core"><span>✦</span><b>L</b></div><div class="float-icon mic">♫</div><div class="float-icon chat">✉</div><div class="float-icon star">✧</div></div>
 <div class="landing-copy"><div class="welcome-tag"><i></i> مجتمعك يبدأ من هنا</div><h1>قرّب المسافات،<br><em>واجمع العالم.</em></h1><p>تواصل مع أصدقاء جدد، واصنع لحظاتك في عالم Liberty Chat.</p></div>
 <div class="landing-actions"><button class="landing-primary" id="landingSignup">إنشاء حساب جديد <span>←</span></button><button class="landing-secondary" id="landingLogin">تسجيل الدخول</button></div>
@@ -59,7 +62,7 @@
 </section>
 
 <main class="app" id="mainApp">
-<header class="top"><div class="brand"><div class="logo"><img src="assets/liberty-icon.svg" alt="Liberty Chat"></div><div><b>LIBERTY CHAT</b><small>CONNECT · PLAY · ENJOY</small></div></div><button class="pill" id="accountBtn">👤 دخول / حساب</button></header>
+<header class="top"><div class="brand"><div class="logo"><img src="assets/liberty-couple.jpg" alt="Liberty Chat"></div><div><b>LIBERTY CHAT</b><small>CONNECT · PLAY · ENJOY</small></div></div><button class="pill" id="accountBtn">👤 دخول / حساب</button></header>
 <section class="hero"><div class="eyebrow">✦ عالمك… صوتك… مجتمعك</div><h1>مرحبا بيك في Liberty Chat</h1><p>اكتشف أصدقاء جدد، شارك في المجتمعات، وتابع الغرف والفعاليات في تجربة اجتماعية عالمية بتصميم فاخر.</p><div class="actions"><button class="primary" id="exploreBtn">استكشف المجتمع</button><button class="secondary" id="createBtn">إنشاء حساب مجاني</button></div></section>
 <div class="section-head"><h2>اكتشف Liberty</h2><span class="muted">مساحتك الاجتماعية</span></div>
 <section class="grid">
