@@ -109,15 +109,27 @@ drop policy if exists "liberty owner deletes room" on public.liberty_rooms;
 create policy "liberty owner deletes room" on public.liberty_rooms
   for delete to authenticated using (owner_id = auth.uid());
 
+-- SECURITY DEFINER helper avoids recursive RLS evaluation on the membership table.
+create or replace function public.liberty_is_room_member(p_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.liberty_room_members m
+    where m.room_id = p_room_id and m.user_id = auth.uid()
+  );
+$;
+revoke all on function public.liberty_is_room_member(uuid) from public;
+grant execute on function public.liberty_is_room_member(uuid) to authenticated;
+
 drop policy if exists "liberty members read own rooms" on public.liberty_room_members;
 drop policy if exists "liberty room members can view roster" on public.liberty_room_members;
 create policy "liberty room members can view roster" on public.liberty_room_members
   for select to authenticated using (
-    user_id = auth.uid() or exists (
-      select 1 from public.liberty_room_members mine
-      where mine.room_id = liberty_room_members.room_id
-        and mine.user_id = auth.uid()
-    )
+    user_id = auth.uid() or public.liberty_is_room_member(room_id)
   );
 drop policy if exists "liberty join public room" on public.liberty_room_members;
 create policy "liberty join public room" on public.liberty_room_members
