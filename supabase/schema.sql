@@ -2,6 +2,46 @@
 -- Safe to run in an existing Supabase project; all application tables use liberty_ prefix.
 create extension if not exists pgcrypto;
 
+-- Profile age and avatar storage required by the profile editor.
+alter table public.liberty_profiles add column if not exists age integer;
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'liberty_profiles_age_range'
+      and conrelid = 'public.liberty_profiles'::regclass
+  ) then
+    alter table public.liberty_profiles
+      add constraint liberty_profiles_age_range
+      check (age is null or age between 13 and 120);
+  end if;
+end $;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Liberty avatars public read" on storage.objects;
+create policy "Liberty avatars public read" on storage.objects
+  for select using (bucket_id = 'avatars');
+drop policy if exists "Liberty users upload own avatar" on storage.objects;
+create policy "Liberty users upload own avatar" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Liberty users update own avatar" on storage.objects;
+create policy "Liberty users update own avatar" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Liberty users delete own avatar" on storage.objects;
+create policy "Liberty users delete own avatar" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
 create table if not exists public.liberty_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   username text unique,
@@ -70,11 +110,13 @@ create policy "liberty owner deletes room" on public.liberty_rooms
   for delete to authenticated using (owner_id = auth.uid());
 
 drop policy if exists "liberty members read own rooms" on public.liberty_room_members;
-create policy "liberty members read own rooms" on public.liberty_room_members
+drop policy if exists "liberty room members can view roster" on public.liberty_room_members;
+create policy "liberty room members can view roster" on public.liberty_room_members
   for select to authenticated using (
     user_id = auth.uid() or exists (
-      select 1 from public.liberty_rooms r
-      where r.id = room_id and r.owner_id = auth.uid()
+      select 1 from public.liberty_room_members mine
+      where mine.room_id = liberty_room_members.room_id
+        and mine.user_id = auth.uid()
     )
   );
 drop policy if exists "liberty join public room" on public.liberty_room_members;
@@ -203,3 +245,10 @@ $$;
 
 revoke all on function public.liberty_add_room_moderator(uuid, uuid) from public;
 grant execute on function public.liberty_add_room_moderator(uuid, uuid) to authenticated;
+
+
+-- Explicit table grants for authenticated application clients.
+grant select, insert, update on public.liberty_profiles to authenticated;
+grant select, insert, update, delete on public.liberty_rooms to authenticated;
+grant select, insert, delete on public.liberty_room_members to authenticated;
+grant select, insert on public.liberty_messages to authenticated;
