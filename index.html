@@ -25,6 +25,24 @@
 @media(min-width:700px){.auth-landing{justify-content:center}.landing-brand{position:absolute;top:30px;right:35px}.landing-art{margin:0 auto 10px;height:245px}.landing-foot{position:absolute;bottom:28px}}
 
 .logo img,.landing-mark img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.logo,.landing-mark{overflow:hidden;padding:0}
+
+.room-chat-wrap{position:fixed;inset:0;z-index:30;background:#080611eF;display:grid;place-items:center;padding:12px}
+.room-chat{width:min(760px,100%);height:min(88vh,850px);display:flex;flex-direction:column;background:linear-gradient(145deg,#29233b,#171426);border:1px solid #66547c;border-radius:22px;overflow:hidden;box-shadow:0 25px 80px #0009}
+.room-chat-head{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
+.room-chat-head strong{flex:1}.room-chat-head button{background:#39314d;border:1px solid #5a4c70;color:#fff;border-radius:10px;padding:8px 12px}
+.room-chat-sub{font-size:11px;color:var(--muted);padding:0 14px 10px}
+.room-chat-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.room-msg{max-width:88%;align-self:flex-start;background:#2b2540;border:1px solid #49405d;border-radius:14px 14px 14px 4px;padding:9px 12px;overflow-wrap:anywhere}
+.room-msg.mine{align-self:flex-end;background:#46345d;border-color:#795b91;border-radius:14px 14px 4px 14px}
+.room-msg b{display:block;color:var(--gold);font-size:11px;margin-bottom:4px}
+.room-msg p{margin:0;white-space:pre-wrap;line-height:1.6;font-size:13px}
+.room-msg time{display:block;color:#aaa1b9;font-size:9px;margin-top:5px;text-align:left}
+.room-chat-compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.room-chat-compose input{flex:1;min-width:0;border:1px solid var(--line);background:#100e1b;color:white;border-radius:12px;padding:12px;outline:none}
+.room-chat-compose button{border:0;border-radius:12px;background:linear-gradient(135deg,#ffe3a0,#c18b47);color:#261a2b;font-weight:800;padding:0 17px}
+.room-chat-empty{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:520px){.room-chat-wrap{padding:0}.room-chat{height:100dvh;border-radius:0;width:100%;max-height:none}}
+
 </style>
 </head>
 <body>
@@ -124,7 +142,67 @@ async function joinRoom(room){
  if(error&&error.code!=="23505"){alert("تعذر الانضمام: "+error.message);return;}
  await loadRooms();alert("راك عضو في الغرفة الآن.");
 }
-function openRoomInfo(room){alert("أنت عضو في «"+room.name+"». المحادثة الصوتية/النصية المباشرة لم يتم ربطها بعد.");}
+let activeRoomChannel=null;
+let activeRoomId=null;
+function closeRoomChat(){
+ const wrap=document.getElementById("roomChatWrap");
+ if(wrap)wrap.remove();
+ if(activeRoomChannel){supabase.removeChannel(activeRoomChannel);activeRoomChannel=null;}
+ activeRoomId=null;
+}
+function addRoomMessage(message){
+ const box=document.getElementById("roomChatMessages");
+ if(!box||!message||!message.id||box.querySelector('[data-message-id="'+message.id+'"]'))return;
+ const empty=box.querySelector(".room-chat-empty");if(empty)empty.remove();
+ const item=document.createElement("article");item.className="room-msg"+(message.sender_id===currentUser?.id?" mine":"");
+ item.dataset.messageId=message.id;
+ const author=document.createElement("b");author.textContent=message.sender_id===currentUser?.id?(profile?.display_name||"أنت"):(message.author_name||"عضو");
+ const body=document.createElement("p");body.textContent=message.body;
+ const time=document.createElement("time");time.textContent=new Date(message.created_at||Date.now()).toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"});
+ item.append(author,body,time);box.append(item);box.scrollTop=box.scrollHeight;
+}
+async function openRoomInfo(room){
+ closeRoomChat();activeRoomId=room.id;
+ const wrap=document.createElement("div");wrap.id="roomChatWrap";wrap.className="room-chat-wrap";
+ const panel=document.createElement("section");panel.className="room-chat";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");
+ const head=document.createElement("header");head.className="room-chat-head";
+ const title=document.createElement("strong");title.textContent="🎙️ "+room.name;
+ const close=document.createElement("button");close.type="button";close.textContent="إغلاق";close.onclick=closeRoomChat;
+ head.append(title,close);
+ const sub=document.createElement("div");sub.className="room-chat-sub";sub.textContent="المحادثة النصية المباشرة — الرسائل تظهر للأعضاء المتصلين.";
+ const messages=document.createElement("div");messages.id="roomChatMessages";messages.className="room-chat-messages";messages.innerHTML='<div class="room-chat-empty">جارٍ تحميل الرسائل...</div>';
+ const compose=document.createElement("form");compose.className="room-chat-compose";
+ const input=document.createElement("input");input.id="roomChatInput";input.maxLength=4000;input.autocomplete="off";input.placeholder="اكتب رسالة للغرفة...";
+ const send=document.createElement("button");send.type="submit";send.textContent="إرسال";
+ compose.append(input,send);panel.append(head,sub,messages,compose);wrap.append(panel);document.body.append(wrap);
+ wrap.addEventListener("click",e=>{if(e.target===wrap)closeRoomChat();});
+ const {data:rows,error}=await supabase.from("liberty_messages").select("id,room_id,sender_id,body,created_at").eq("room_id",room.id).order("created_at",{ascending:true}).limit(100);
+ if(activeRoomId!==room.id)return;
+ if(error){messages.textContent="تعذر تحميل الرسائل: "+error.message;return;}
+ const senderIds=[...new Set((rows||[]).map(x=>x.sender_id))];
+ let names={};
+ if(senderIds.length){const {data:people}=await supabase.from("liberty_profiles").select("id,display_name").in("id",senderIds);for(const p of people||[])names[p.id]=p.display_name;}
+ messages.replaceChildren();
+ if(!rows?.length){const empty=document.createElement("div");empty.className="room-chat-empty";empty.textContent="مازال ما كاين حتى رسالة. ابدأ الحديث!";messages.append(empty);}
+ for(const row of rows||[])addRoomMessage({...row,author_name:names[row.sender_id]});
+ activeRoomChannel=supabase.channel("liberty-room-"+room.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"liberty_messages",filter:"room_id=eq."+room.id},async payload=>{
+    if(activeRoomId!==room.id)return;
+    const row=payload.new;let author_name="عضو";
+    if(row.sender_id===currentUser.id)author_name=profile?.display_name||"أنت";
+    else {const {data:p}=await supabase.from("liberty_profiles").select("display_name").eq("id",row.sender_id).maybeSingle();author_name=p?.display_name||author_name;}
+    addRoomMessage({...row,author_name});
+  }).subscribe();
+ compose.onsubmit=async e=>{
+   e.preventDefault();const body=input.value.trim();if(!body||!activeRoomId)return;
+   send.disabled=true;send.textContent="...";
+   const {error:sendError}=await supabase.from("liberty_messages").insert({room_id:room.id,sender_id:currentUser.id,body});
+   send.disabled=false;send.textContent="إرسال";
+   if(sendError){alert("تعذر إرسال الرسالة: "+sendError.message);return;}
+   input.value="";input.focus();
+ };
+ input.focus();
+}
 async function manageRoom(room){
  const choice=prompt("اكتب الاسم الظاهر للعضو الذي تريد تعيينه مشرفاً:");if(choice===null||!choice.trim())return;
  const {data:people,error}=await supabase.from("liberty_profiles").select("id,display_name").ilike("display_name",choice.trim()).limit(10);
