@@ -9,9 +9,9 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "assets/liberty-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "assets/liberty-couple.jpg",
+      "sizes": "128x128",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     }
   ]
