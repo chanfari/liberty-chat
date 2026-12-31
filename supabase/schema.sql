@@ -39,7 +39,7 @@ create table if not exists public.liberty_profiles (
 
 -- Profile age constraint required by the profile editor.
 alter table public.liberty_profiles add column if not exists age integer;
-do $
+do $age$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -50,7 +50,7 @@ begin
       add constraint liberty_profiles_age_range
       check (age is null or age between 13 and 120);
   end if;
-end $;
+end $age$;
 
 create table if not exists public.liberty_rooms (
   id uuid primary key default gen_random_uuid(),
