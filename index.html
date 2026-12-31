@@ -47,14 +47,9 @@
 <article class="tile"><div class="ico">🎁</div><b>هدايا ومكافآت</b><p>تجربة تفاعلية ونظام هدايا مستقبلي.</p></article>
 <article class="tile"><div class="ico">🛡️</div><b>مجتمع آمن</b><p>ملفات شخصية وإدارة وصلاحيات للمجتمع.</p></article>
 </section>
-<div class="section-head" id="rooms"><h2>غرف ومجتمعات مقترحة</h2><span class="muted">معاينة</span></div>
+<div class="section-head" id="rooms"><h2>الغرف والمجتمعات</h2><button class="primary" id="createRoomBtn" style="padding:8px 12px;font-size:12px">＋ إنشاء غرفة</button></div>
 <div class="chips"><button class="chip active">الكل</button><button class="chip">🎙️ دردشة</button><button class="chip">🎵 موسيقى</button><button class="chip">🌍 عالمي</button><button class="chip">🎮 ألعاب</button></div>
-<section class="rooms">
-<article class="room"><div class="roomart">🌙</div><div><b>ليالي الأصدقاء</b><small><i class="live"></i>مجتمع اجتماعي</small></div><button class="roomjoin">عرض</button></article>
-<article class="room"><div class="roomart">🎵</div><div><b>عالم الموسيقى</b><small>جلسات ونقاشات</small></div><button class="roomjoin">عرض</button></article>
-<article class="room"><div class="roomart">🌍</div><div><b>Global Lounge</b><small>تواصل عالمي</small></div><button class="roomjoin">عرض</button></article>
-<article class="room"><div class="roomart">🏆</div><div><b>Game Zone</b><small>ألعاب وتحديات</small></div><button class="roomjoin">عرض</button></article>
-</section>
+<section class="rooms" id="roomsList"><div class="empty">سجّل الدخول لعرض الغرف الحقيقية.</div></section>
 <div class="notice" id="statusNote">أنشئ حسابك أو سجل الدخول لحجز اسمك وإعداد ملفك الشخصي. الغرف الصوتية والألعاب والهدايا الفعلية تحتاج مراحل تطوير وربط إضافية.</div>
 </main>
 <nav class="nav"><button class="active" data-target="home"><span>⌂</span>الرئيسية</button><button data-target="rooms"><span>🎙</span>الغرف</button><button data-target="games"><span>🎮</span>الألعاب</button><button id="profileNav"><span>♙</span>حسابي</button></nav>
@@ -90,8 +85,56 @@ async function loadProfile(user){const {data,error}=await supabase.from("liberty
 function showProfileEditor(user){currentUser=user;authMode="profile";$('submitBtn').style.display='block';$('signoutBtn').style.display='none';$('emailFields').style.display='none';$('phoneFields').style.display='none';$('profileFields').style.display='block';$("dialogTitle").textContent="أكمل ملفك الشخصي";$("dialogText").textContent="اختار اسمك وصورتك وحدد عمرك حتى يكتمل حسابك.";for(const id of ["authTabs","googleBtn","phoneModeBtn","orDivider","emailFields","phoneFields"])$(id).style.display="none";$("profileFields").style.display="block";$("profileName").value=user.user_metadata?.display_name||user.email?.split("@")[0]||"";$("profileAge").value="";$("avatarPreview").src=user.user_metadata?.avatar_url||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='40' fill='%23342b49'/%3E%3Ctext x='40' y='52' text-anchor='middle' font-size='38' fill='%23edc879'%3E%E2%98%BA%3C/text%3E%3C/svg%3E";$("submitBtn").style.display="block";$("submitBtn").textContent="حفظ الملف الشخصي";$("signoutBtn").style.display="none";feedback("");showModal();}
 async function saveProfile(){const name=$("profileName").value.trim(),age=Number($("profileAge").value),file=$("avatarInput").files?.[0];if(name.length<2)throw new Error("الاسم لازم يكون حرفين على الأقل.");if(!Number.isInteger(age)||age<13||age>120)throw new Error("أدخل عمراً صحيحاً من 13 إلى 120 سنة.");let avatarUrl=profile?.avatar_url||currentUser.user_metadata?.avatar_url||null;if(file){if(file.size>5*1024*1024)throw new Error("الصورة أكبر من 5 ميغابايت.");if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("صيغة الصورة غير مدعومة.");const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;const {error:uploadError}=await supabase.storage.from("avatars").upload(path,file,{upsert:false,contentType:file.type});if(uploadError)throw uploadError;const {data}=supabase.storage.from("avatars").getPublicUrl(path);avatarUrl=data.publicUrl;}
 const {error}=await supabase.from("liberty_profiles").upsert({id:currentUser.id,display_name:name,age,avatar_url:avatarUrl},{onConflict:"id"});if(error)throw error;const {error:metaError}=await supabase.auth.updateUser({data:{display_name:name,age,avatar_url:avatarUrl}});if(metaError)console.warn("Metadata update:",metaError.message);profile={id:currentUser.id,display_name:name,age,avatar_url:avatarUrl};await updateAccount();closeModal();feedback("تم حفظ ملفك الشخصي بنجاح.","success");}
-async function syncUser(user){currentUser=user;if(!user){profile=null;showSignedOut();await updateAccount();return;}showSignedIn();try{const p=await loadProfile(user);if(!p||!p.age||!p.display_name||p.display_name==="New member")showProfileEditor(user);else closeModal();}catch(error){console.error(error);feedback("تعذر تحميل الملف الشخصي: "+error.message,"error");}}
-$("landingLogin").onclick=()=>openAuth("login");$("landingSignup").onclick=()=>openAuth("signup");$("accountBtn").onclick=()=>currentUser?openProfile():openAuth("login");$("createBtn").onclick=()=>openAuth("signup");$("profileNav").onclick=()=>currentUser?openProfile():openAuth("login");$("loginTab").onclick=()=>setMode("login");$("signupTab").onclick=()=>setMode("signup");$("closeBtn").onclick=closeModal;$("exploreBtn").onclick=()=>$("rooms").scrollIntoView({behavior:"smooth"});$("signoutBtn").onclick=async()=>{const {error}=await supabase.auth.signOut();if(error){feedback(error.message,"error");return;}currentUser=null;profile=null;showSignedOut();await updateAccount();};
+async function syncUser(user){currentUser=user;if(!user){profile=null;showSignedOut();$("roomsList").innerHTML='<div class="empty">سجّل الدخول لعرض الغرف الحقيقية.</div>';await updateAccount();return;}showSignedIn();try{const p=await loadProfile(user);await loadRooms();if(!p||!p.age||!p.display_name||p.display_name==="New member")showProfileEditor(user);else closeModal();}catch(error){console.error(error);feedback("تعذر تحميل الملف الشخصي: "+error.message,"error");}}
+$("createRoomBtn").onclick=createRoom;$("landingLogin").onclick=()=>openAuth("login");$("landingSignup").onclick=()=>openAuth("signup");$("accountBtn").onclick=()=>currentUser?openProfile():openAuth("login");$("createBtn").onclick=()=>openAuth("signup");$("profileNav").onclick=()=>currentUser?openProfile():openAuth("login");$("loginTab").onclick=()=>setMode("login");$("signupTab").onclick=()=>setMode("signup");$("closeBtn").onclick=closeModal;$("exploreBtn").onclick=()=>$("rooms").scrollIntoView({behavior:"smooth"});$("signoutBtn").onclick=async()=>{const {error}=await supabase.auth.signOut();if(error){feedback(error.message,"error");return;}currentUser=null;profile=null;showSignedOut();await updateAccount();};
+async function loadRooms(){
+ const list=$("roomsList");
+ if(!currentUser){list.innerHTML='<div class="empty">سجّل الدخول لعرض الغرف.</div>';return;}
+ list.innerHTML='<div class="empty">جارٍ تحميل الغرف...</div>';
+ const {data,error}=await supabase.from("liberty_rooms").select("id,name,description,category,is_public,owner_id,created_at").eq("is_public",true).order("created_at",{ascending:false}).limit(50);
+ if(error){list.textContent="تعذر تحميل الغرف: "+error.message;return;}
+ if(!data?.length){list.innerHTML='<div class="empty">مازال ما كاين حتى غرفة. أنشئ أول غرفة وابدأ مجتمعك.</div>';return;}
+ const {data:members}=await supabase.from("liberty_room_members").select("room_id,user_id,role").in("room_id",data.map(r=>r.id));
+ list.replaceChildren();
+ for(const room of data){
+  const mine=members?.find(m=>m.room_id===room.id&&m.user_id===currentUser.id);
+  const count=members?.filter(m=>m.room_id===room.id).length||0;
+  const card=document.createElement("article");card.className="room";
+  const art=document.createElement("div");art.className="roomart";art.textContent=room.category==="music"?"🎵":room.category==="games"?"🎮":"🎙️";
+  const info=document.createElement("div");info.style.minWidth="0";
+  const name=document.createElement("b");name.textContent=room.name;
+  const small=document.createElement("small");small.textContent=(room.description||"مجتمع Liberty Chat")+" · "+count+" عضو";
+  info.append(name,small);card.append(art,info);
+  const action=document.createElement("button");action.textContent=mine?(room.owner_id===currentUser.id?"إدارة":"داخل الغرفة"):"انضمام";
+  action.onclick=()=>mine&&room.owner_id===currentUser.id?manageRoom(room):mine?openRoomInfo(room):joinRoom(room);
+  card.append(action);list.append(card);
+ }
+}
+async function createRoom(){
+ if(!currentUser){openAuth("login");return;}
+ const name=prompt("اسم الغرفة (2 إلى 50 حرفاً):");if(name===null)return;
+ const clean=name.trim();if(clean.length<2||clean.length>50){alert("اسم الغرفة لازم يكون بين 2 و50 حرفاً.");return;}
+ const description=(prompt("وصف الغرفة (اختياري):")||"").trim().slice(0,300);
+ const {error}=await supabase.from("liberty_rooms").insert({name:clean,description,category:"social",is_public:true,owner_id:currentUser.id});
+ if(error){alert("تعذر إنشاء الغرفة: "+error.message);return;}
+ await loadRooms();alert("تم إنشاء الغرفة. أنت صاحبها وتمت إضافتك تلقائياً كعضو.");
+}
+async function joinRoom(room){
+ const {error}=await supabase.from("liberty_room_members").insert({room_id:room.id,user_id:currentUser.id,role:"member"});
+ if(error&&error.code!=="23505"){alert("تعذر الانضمام: "+error.message);return;}
+ await loadRooms();alert("راك عضو في الغرفة الآن.");
+}
+function openRoomInfo(room){alert("أنت عضو في «"+room.name+"». المحادثة الصوتية/النصية المباشرة لم يتم ربطها بعد.");}
+async function manageRoom(room){
+ const choice=prompt("اكتب الاسم الظاهر للعضو الذي تريد تعيينه مشرفاً:");if(choice===null||!choice.trim())return;
+ const {data:people,error}=await supabase.from("liberty_profiles").select("id,display_name").ilike("display_name",choice.trim()).limit(10);
+ if(error){alert("تعذر البحث عن العضو: "+error.message);return;}
+ const selected=people?.find(p=>p.id!==currentUser.id);
+ if(!selected){alert("ما لقيناش عضواً آخر بهذا الاسم. لازم يكون عنده حساب.");return;}
+ const {error:rpcError}=await supabase.rpc("liberty_add_room_moderator",{p_room_id:room.id,p_user_id:selected.id});
+ if(rpcError){alert("تعذر تعيين المشرف: "+rpcError.message);return;}
+ await loadRooms();alert("تم تعيين "+selected.display_name+" مشرفاً.");
+}
 function showRecoveryForm(){authMode="recovery";authMethod="email";showModal();$("dialogTitle").textContent="تعيين كلمة مرور جديدة";$("dialogText").textContent="أدخل كلمة المرور الجديدة لحسابك.";for(const id of ["authTabs","googleBtn","phoneModeBtn","orDivider","nameInput","forgotPasswordBtn","phoneFields","profileFields"])$(id).style.display="none";$("emailFields").style.display="block";$("emailInput").style.display="none";$("passwordInput").style.display="block";$("passwordInput").value="";$("passwordInput").placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)";$("submitBtn").style.display="block";$("submitBtn").textContent="حفظ كلمة المرور";$("signoutBtn").style.display="none";feedback("");}
 async function openProfile(){if(!currentUser){openAuth("login");return;}try{await loadProfile(currentUser);}catch(e){feedback(e.message,"error");}authMode="profile";$('submitBtn').style.display='block';$('submitBtn').disabled=false;$('signoutBtn').style.display='block';$('profileFields').style.display='block';$('emailFields').style.display='none';$('phoneFields').style.display='none';$("dialogTitle").textContent="ملفي الشخصي";$("dialogText").textContent="تعديل الاسم والعمر والصورة.";for(const id of ["authTabs","googleBtn","phoneModeBtn","orDivider","emailFields","phoneFields"])$(id).style.display="none";$("profileFields").style.display="block";$("profileName").value=profile?.display_name||currentUser.user_metadata?.display_name||"";$("profileAge").value=profile?.age||"";$("avatarPreview").src=profile?.avatar_url||currentUser.user_metadata?.avatar_url||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='40' fill='%23342b49'/%3E%3Ctext x='40' y='52' text-anchor='middle' font-size='38' fill='%23edc879'%3E%E2%98%BA%3C/text%3E%3C/svg%3E";$("submitBtn").textContent="حفظ التعديلات";$("signoutBtn").style.display="block";feedback("");showModal();}
 $("avatarInput").onchange=()=>{const file=$("avatarInput").files?.[0];if(file&&file.size<=5*1024*1024)$("avatarPreview").src=URL.createObjectURL(file);};
