@@ -23,7 +23,8 @@
 .landing-actions{width:100%;max-width:390px;display:grid;gap:11px;margin:27px auto 0}.landing-actions button{width:100%;min-height:53px;border-radius:16px;font:inherit;font-weight:800;font-size:14px}.landing-primary{border:0;background:linear-gradient(105deg,#f5d99d,#c28b4a);color:#261a2b;box-shadow:0 9px 28px #bd884b35}.landing-primary span{float:left;font-size:19px}.landing-secondary{background:#ffffff08;color:#f5efff;border:1px solid #746184}
 .landing-foot{margin-top:auto;padding-top:24px;color:#92869f;font-size:10px;display:flex;gap:9px;align-items:center}.landing-foot span{color:#e5bd78}
 @media(min-width:700px){.auth-landing{justify-content:center}.landing-brand{position:absolute;top:30px;right:35px}.landing-art{margin:0 auto 10px;height:245px}.landing-foot{position:absolute;bottom:28px}}
-\n</style>
+
+</style>
 </head>
 <body>
 <section class="auth-landing" id="authLanding" dir="rtl">
@@ -72,7 +73,10 @@ const SUPABASE_URL="https://fjnvqvrsproerlywghge.supabase.co";
 const SUPABASE_KEY="sb_publishable_oqSxMFHaQu-Cw0Kx59lXBg_F5CCMKxD";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-const modal=$("modal");\nconst landing=$("authLanding"),mainApp=$("mainApp"),bottomNav=document.querySelector(".nav");\nfunction showSignedIn(){landing.style.display="none";mainApp.classList.add("authenticated");bottomNav.classList.add("authenticated");}\nfunction showSignedOut(){landing.style.display="flex";mainApp.classList.remove("authenticated");bottomNav.classList.remove("authenticated");closeModal();}
+const modal=$("modal");
+const landing=$("authLanding"),mainApp=$("mainApp"),bottomNav=document.querySelector(".nav");
+function showSignedIn(){landing.style.display="none";mainApp.classList.add("authenticated");bottomNav.classList.add("authenticated");}
+function showSignedOut(){landing.style.display="flex";mainApp.classList.remove("authenticated");bottomNav.classList.remove("authenticated");closeModal();}
 let authMode="login",authMethod="email",phoneOtpSent=false,currentUser=null,profile=null,busy=false;
 function feedback(message,type=""){const el=$("feedback");el.textContent=message;el.className="hint "+type;}
 function showModal(){modal.classList.add("show");}
