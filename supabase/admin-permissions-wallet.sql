@@ -88,9 +88,9 @@ declare new_balance bigint;
 begin
   if not public.liberty_admin_can('manage_gold') then raise exception 'Permission denied: manage_gold'; end if;
   if p_amount is null or p_amount<1 or p_amount>1000000000 then raise exception 'Gold amount must be between 1 and 1,000,000,000'; end if;
-  insert into public.liberty_wallets(user_id,gold_balance)
+  insert into public.liberty_wallets as w(user_id,gold_balance)
   values(p_user_id,p_amount)
-  on conflict(user_id) do update set gold_balance=public.liberty_wallets.gold_balance+excluded.gold_balance,updated_at=now()
+  on conflict(user_id) do update set gold_balance=w.gold_balance+excluded.gold_balance,updated_at=now()
   returning gold_balance into new_balance;
   insert into public.liberty_coin_transactions(user_id,amount,balance_after,reason,admin_id)
   values(p_user_id,p_amount,new_balance,left(coalesce(p_reason,''),500),auth.uid());
