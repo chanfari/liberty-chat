@@ -1,1 +1,18 @@
-{"name":"Liberty Chat","short_name":"Liberty","start_url":"./","display":"standalone","background_color":"#100e1b","theme_color":"#171326","lang":"ar","dir":"rtl"}
+{
+  "name": "Liberty Chat",
+  "short_name": "Liberty",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100e1b",
+  "theme_color": "#171326",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "assets/liberty-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
