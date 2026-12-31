@@ -45,7 +45,7 @@ jobs:
           python -m pip install --quiet pillow
           python - <<'PY'
           from pathlib import Path
-          from PIL import Image, ImageOps, ImageDraw
+          from PIL import Image, ImageOps
           source = Image.open("assets/liberty-couple.jpg").convert("RGB")
           source = ImageOps.fit(source, (512, 512), method=Image.Resampling.LANCZOS, centering=(0.5, 0.45))
           sizes = {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
@@ -57,7 +57,7 @@ jobs:
               image.save(folder / "ic_launcher.png", optimize=True)
               image.save(folder / "ic_launcher_round.png", optimize=True)
           PY
-       - name: Configure Android OAuth deep link
+      - name: Configure Android OAuth deep link
         run: |
           python - <<'PY'
           from pathlib import Path
