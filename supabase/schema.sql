@@ -2,20 +2,7 @@
 -- Safe to run in an existing Supabase project; all application tables use liberty_ prefix.
 create extension if not exists pgcrypto;
 
--- Profile age and avatar storage required by the profile editor.
-alter table public.liberty_profiles add column if not exists age integer;
-do $
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'liberty_profiles_age_range'
-      and conrelid = 'public.liberty_profiles'::regclass
-  ) then
-    alter table public.liberty_profiles
-      add constraint liberty_profiles_age_range
-      check (age is null or age between 13 and 120);
-  end if;
-end $;
+-- Avatar storage setup follows the profile table definition.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('avatars', 'avatars', true, 5242880, array['image/jpeg','image/png','image/webp'])
@@ -49,6 +36,21 @@ create table if not exists public.liberty_profiles (
   avatar_url text,
   created_at timestamptz not null default now()
 );
+
+-- Profile age constraint required by the profile editor.
+alter table public.liberty_profiles add column if not exists age integer;
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'liberty_profiles_age_range'
+      and conrelid = 'public.liberty_profiles'::regclass
+  ) then
+    alter table public.liberty_profiles
+      add constraint liberty_profiles_age_range
+      check (age is null or age between 13 and 120);
+  end if;
+end $;
 
 create table if not exists public.liberty_rooms (
   id uuid primary key default gen_random_uuid(),
