@@ -39,6 +39,23 @@ jobs:
           if [ -f manifest.json ]; then cp manifest.json www/manifest.json; fi
       - name: Add Android platform
         run: npx cap add android
+      - name: Configure Android OAuth deep link
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          intent = """            <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.libertychat.app" android:host="login-callback" />
+                      </intent-filter>
+          """
+          if 'android:host="login-callback"' not in content:
+              content = content.replace("</activity>", intent + "        </activity>", 1)
+              manifest.write_text(content)
+          PY
       - name: Sync web app
         run: npx cap sync android
       - name: Build debug APK
