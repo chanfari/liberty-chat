@@ -19,15 +19,66 @@ button,input{font:inherit}button{cursor:pointer}.app{max-width:1100px;margin:aut
 <div class="notice">نسخة الواجهة الأولية. تسجيل الحسابات، الصوت المباشر، الرسائل، والهدايا تحتاج ربط خدمات الخادم قبل إطلاقها. الألعاب هنا ترفيهية بعملات افتراضية غير قابلة للتحويل إلى أموال.</div>
 </main><nav class="nav"><button class="active" data-target="home"><span>⌂</span>الرئيسية</button><button data-target="rooms"><span>🎙</span>الغرف</button><button data-target="games"><span>🎮</span>الألعاب</button><button id="navprofile"><span>♙</span>حسابي</button></nav>
 <div class="modal" id="modal"><div class="dialog"><button class="close" id="close">×</button><h3 id="modalTitle">حساب Liberty Chat</h3><p id="modalText">تسجيل الدخول سيتم تفعيله بعد ربط قاعدة البيانات.</p><input placeholder="البريد الإلكتروني" type="email"><input placeholder="كلمة المرور" type="password"><button class="primary" id="demo">متابعة</button></div></div>
-<script>
-const modal=document.getElementById('modal');function show(title,msg){document.getElementById('modalTitle').textContent=title;document.getElementById('modalText').textContent=msg;modal.classList.add('show')}
-document.getElementById('account').onclick=()=>show('تسجيل الدخول','واجهة الحساب جاهزة، لكن يلزم ربط Supabase لتفعيل الحسابات فعلياً.');
-document.getElementById('signup').onclick=()=>show('إنشاء حساب جديد','سيتم تفعيل التسجيل والتحقق من البريد بعد إعداد قاعدة البيانات.');
-document.getElementById('navprofile').onclick=()=>show('حسابي','ملفك الشخصي سيظهر بعد تسجيل الدخول.');
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const supabase = createClient("https://fjnvqvrsproerlywghge.supabase.co", "sb_publishable_oqSxMFHaQu-Cw0Kx59lXBg_F5CCMKxD");
+const modal=document.getElementById('modal');
+const emailInput=modal.querySelector('input[type="email"]');
+const passwordInput=modal.querySelector('input[type="password"]');
+const nameInput=document.createElement('input');
+nameInput.placeholder='الاسم الظاهر';
+nameInput.autocomplete='name';
+nameInput.style.display='none';
+passwordInput.before(nameInput);
+let authMode='login';
+let currentUser=null;
+function show(title,msg,mode='login'){
+  authMode=mode;
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalText').textContent=msg;
+  nameInput.style.display=mode==='signup'?'block':'none';
+  document.getElementById('demo').textContent=mode==='signup'?'إنشاء الحساب':'تسجيل الدخول';
+  modal.classList.add('show');
+}
+async function refreshSession(){
+  const {data:{session}}=await supabase.auth.getSession();
+  currentUser=session?.user||null;
+  const account=document.getElementById('account');
+  account.textContent=currentUser?'👤 '+(currentUser.user_metadata?.display_name||currentUser.email):'👤 دخول / حساب';
+}
+document.getElementById('account').onclick=()=>show('تسجيل الدخول','ادخل بالبريد الإلكتروني وكلمة المرور.','login');
+document.getElementById('signup').onclick=()=>show('إنشاء حساب جديد','أنشئ حسابك في Liberty Chat. قد يُطلب منك تأكيد البريد الإلكتروني.','signup');
+document.getElementById('navprofile').onclick=()=>currentUser?show('حسابي','أنت مسجل الدخول بالبريد: '+currentUser.email,'login'):show('حسابي','سجل الدخول أو أنشئ حساباً أولاً.','login');
 document.getElementById('close').onclick=()=>modal.classList.remove('show');
-document.getElementById('demo').onclick=()=>{modal.classList.remove('show');alert('هذه نسخة واجهة تجريبية. لم يتم إنشاء حساب بعد.')};
+document.getElementById('demo').onclick=async()=>{
+ const button=document.getElementById('demo');
+ const email=emailInput.value.trim(), password=passwordInput.value;
+ if(!email||!password){alert('اكتب البريد الإلكتروني وكلمة المرور.');return;}
+ if(password.length<6){alert('كلمة المرور لازم تكون 6 أحرف على الأقل.');return;}
+ button.disabled=true;button.textContent='جارٍ الاتصال...';
+ try{
+  let result;
+  if(authMode==='signup'){
+   result=await supabase.auth.signUp({email,password,options:{data:{display_name:nameInput.value.trim()||email.split('@')[0]}}});
+  }else{
+   result=await supabase.auth.signInWithPassword({email,password});
+  }
+  if(result.error) throw result.error;
+  if(authMode==='signup'&&!result.data.session){
+   document.getElementById('modalText').textContent='تم إرسال رابط تأكيد إلى بريدك الإلكتروني. افتح الرسالة وأكد الحساب، ثم ارجع لتسجيل الدخول.';
+   button.textContent='تم إرسال التأكيد';
+  }else{
+   currentUser=result.data.user||result.data.session?.user;
+   await refreshSession();
+   modal.classList.remove('show');
+   alert(authMode==='signup'?'تم إنشاء الحساب بنجاح.':'تم تسجيل الدخول بنجاح.');
+  }
+ }catch(error){alert('تعذر إكمال العملية: '+(error.message||'تحقق من الاتصال وإعدادات قاعدة البيانات.'));}
+ finally{button.disabled=false;if(modal.classList.contains('show'))button.textContent=authMode==='signup'?'إنشاء الحساب':'تسجيل الدخول';}
+};
 document.getElementById('join').onclick=()=>document.getElementById('rooms').scrollIntoView({behavior:'smooth'});
-document.querySelectorAll('.roomjoin').forEach(b=>b.onclick=()=>show('الغرفة غير مفعلة بعد','سيتم تشغيل الصوت والغرف بعد ربط خدمة الصوت المباشر.'));
+document.querySelectorAll('.roomjoin').forEach(b=>b.onclick=()=>show('الغرفة غير مفعلة بعد','تسجيل الحساب أصبح مربوطاً. تشغيل الصوت والغرف يحتاج المرحلة التقنية التالية.'));
 document.querySelectorAll('.nav [data-target]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(b.dataset.target==='rooms')document.getElementById('rooms').scrollIntoView({behavior:'smooth'});else if(b.dataset.target==='games')show('الألعاب الترفيهية','الألعاب الافتراضية ستضاف في المرحلة القادمة.');else window.scrollTo({top:0,behavior:'smooth'})});
 modal.onclick=e=>{if(e.target===modal)modal.classList.remove('show')};
-</script></body></html>
+supabase.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;refreshSession();});
+refreshSession();</script></body></html>
