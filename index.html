@@ -98,7 +98,7 @@ const modal=$("modal");
 const landing=$("authLanding"),mainApp=$("mainApp"),bottomNav=document.querySelector(".nav");
 function showSignedIn(){landing.style.display="none";mainApp.classList.add("authenticated");bottomNav.classList.add("authenticated");$("goldBalance").style.display="inline-block";}
 function showSignedOut(){$("goldBalance").style.display="none";landing.style.display="flex";mainApp.classList.remove("authenticated");bottomNav.classList.remove("authenticated");closeModal();}
-let authMode="login",authMethod="email",phoneOtpSent=false,currentUser=null,profile=null,busy=false;
+let authMode="login",authMethod="email",phoneOtpSent=false,currentUser=null,profile=null,busy=false,syncInFlight=null,syncInFlightId=null;
 function feedback(message,type=""){const el=$("feedback");el.textContent=message;el.className="hint "+type;}
 function showModal(){modal.classList.add("show");modal.setAttribute("aria-hidden","false");}
 function closeModal(){modal.classList.remove("show");modal.setAttribute("aria-hidden","true");}
@@ -112,7 +112,29 @@ async function saveProfile(){const name=$("profileName").value.trim(),age=Number
 const {error}=await supabase.from("liberty_profiles").upsert({id:currentUser.id,display_name:name,age,avatar_url:avatarUrl},{onConflict:"id"});if(error)throw error;const {error:metaError}=await supabase.auth.updateUser({data:{display_name:name,age,avatar_url:avatarUrl}});if(metaError)console.warn("Metadata update:",metaError.message);profile={id:currentUser.id,display_name:name,age,avatar_url:avatarUrl};await updateAccount();closeModal();feedback("تم حفظ ملفك الشخصي بنجاح.","success");}
 async function showLatestAnnouncement(){try{const {data,error}=await supabase.rpc("liberty_user_latest_announcement");if(error)throw error;const item=Array.isArray(data)?data[0]:data;if(!item)return;const key="liberty-announcement-"+item.id;if(localStorage.getItem(key))return;const note=$("statusNote");if(note){note.textContent="📢 "+item.title+" — "+item.body;note.style.display="block";localStorage.setItem(key,"1");}}catch(e){console.warn("Announcement:",e.message);}}
 async function loadGoldBalance(){if(!currentUser)return;try{const {data,error}=await supabase.rpc("liberty_user_gold_balance");if(error)throw error;$("goldBalance").textContent="🪙 "+Number(data||0).toLocaleString("ar-DZ")+" ذهب";}catch(e){console.warn("Gold balance:",e.message);}}
-async function syncUser(user){currentUser=user;if(!user){profile=null;showSignedOut();$("roomsList").innerHTML='<div class="empty">سجّل الدخول لعرض الغرف الحقيقية.</div>';await updateAccount();return;}try{showSignedIn();const p=await loadProfile(user);await loadVip();await loadGoldBalance();await loadRooms();await showLatestAnnouncement();if(!p||!p.age||!p.display_name||p.display_name==="New member")showProfileEditor(user);else closeModal();}catch(error){console.error("Liberty post-login:",error);feedback("تم تسجيل الدخول، لكن تعذر تحميل بعض بيانات الحساب: "+(error.message||"خطأ غير معروف"),"error");showSignedIn();}}
+async function syncUser(user){
+ currentUser=user;
+ if(!user){syncInFlight=null;syncInFlightId=null;profile=null;showSignedOut();$("roomsList").innerHTML='<div class="empty">سجّل الدخول لعرض الغرف الحقيقية.</div>';await updateAccount();return;}
+ if(syncInFlight&&syncInFlightId===user.id){await syncInFlight;return;}
+ syncInFlightId=user.id;
+ syncInFlight=(async()=>{
+  showSignedIn();
+  try{
+   const p=await loadProfile(user);
+   await loadVip();
+   await loadGoldBalance();
+   await loadRooms();
+   await showLatestAnnouncement();
+   if(!p||!p.age||!p.display_name||p.display_name==="New member")showProfileEditor(user);
+   else closeModal();
+  }catch(error){
+   console.error("Liberty post-login:",error);
+   feedback("تم تسجيل الدخول، لكن تعذر تحميل بعض بيانات الحساب: "+(error.message||"خطأ غير معروف"),"error");
+   showSignedIn();
+  }
+ })();
+ try{await syncInFlight;}finally{syncInFlight=null;syncInFlightId=null;}
+}
 $("createRoomBtn").onclick=createRoom;$("landingLogin").onclick=()=>openAuth("login");$("landingSignup").onclick=()=>openAuth("signup");$("accountBtn").onclick=()=>currentUser?openProfile():openAuth("login");$("createBtn").onclick=()=>openAuth("signup");$("profileNav").onclick=()=>currentUser?openProfile():openAuth("login");$("loginTab").onclick=()=>setMode("login");$("signupTab").onclick=()=>setMode("signup");$("closeBtn").onclick=closeModal;$("exploreBtn").onclick=()=>$("rooms").scrollIntoView({behavior:"smooth"});$("signoutBtn").onclick=async()=>{const {error}=await supabase.auth.signOut();if(error){feedback(error.message,"error");return;}currentUser=null;profile=null;showSignedOut();await updateAccount();};
 
 let currentVipLevel=0;
@@ -284,6 +306,14 @@ document.querySelectorAll(".roomjoin").forEach(button=>button.onclick=()=>{if(!c
 document.querySelectorAll(".nav [data-target]").forEach(button=>button.onclick=()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));button.classList.add("active");if(button.dataset.target==="rooms")$("rooms").scrollIntoView({behavior:"smooth"});else if(button.dataset.target==="games"){openGamesCenter();}else window.scrollTo({top:0,behavior:"smooth"});});
 modal.onclick=e=>{if(e.target===modal)closeModal();};document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){setTimeout(showRecoveryForm,0);return;}currentUser=session?.user||null;if(event==="SIGNED_IN"&&currentUser){setTimeout(()=>syncUser(currentUser),0);}else if(event==="SIGNED_OUT"){profile=null;showSignedOut();updateAccount();}});
-const {data:{session}}=await supabase.auth.getSession();if(session?.user)await syncUser(session.user);else await updateAccount();
+try{
+ const {data:{session},error}=await supabase.auth.getSession();
+ if(error)throw error;
+ if(session?.user)await syncUser(session.user);else await updateAccount();
+}catch(error){
+ console.error("Liberty startup/auth restore:",error);
+ showSignedOut();
+ feedback("تعذر استرجاع جلسة الدخول. تحقق من الإنترنت ثم حاول تسجيل الدخول مجدداً: "+(error.message||"خطأ غير معروف"),"error");
+}
 </script>
 </body></html>
