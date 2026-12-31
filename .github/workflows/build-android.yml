@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'www/**'
       - 'manifest.json'
       - 'package.json'
       - 'capacitor.config.json'
@@ -26,6 +27,11 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Prepare web assets
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          if [ -f manifest.json ]; then cp manifest.json www/manifest.json; fi
       - name: Add Android platform
         run: npx cap add android
       - name: Sync web app
