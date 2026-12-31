@@ -239,3 +239,25 @@ revoke all on function public.liberty_admin_list_users(text) from public;
 revoke all on function public.liberty_admin_list_rooms(text) from public;
 grant execute on function public.liberty_admin_list_users(text) to authenticated;
 grant execute on function public.liberty_admin_list_rooms(text) to authenticated;
+
+create or replace function public.liberty_admin_list_announcements()
+returns table(id uuid,title text,body text,created_at timestamptz,active boolean)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+  if not public.liberty_admin_can('manage_announcements') then
+    raise exception 'Permission denied: manage_announcements';
+  end if;
+  return query select a.id,a.title,a.body,a.created_at,a.active
+    from public.liberty_announcements a order by a.created_at desc limit 100;
+end;
+$$;
+create or replace function public.liberty_user_gold_balance()
+returns bigint language sql stable security definer set search_path=''
+as $$
+  select coalesce((select w.gold_balance from public.liberty_wallets w where w.user_id=auth.uid()),0);
+$$;
+revoke all on function public.liberty_admin_list_announcements() from public;
+grant execute on function public.liberty_admin_list_announcements() to authenticated;
+revoke all on function public.liberty_user_gold_balance() from public;
+grant execute on function public.liberty_user_gold_balance() to authenticated;
