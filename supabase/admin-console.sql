@@ -201,18 +201,29 @@ grant execute on function public.liberty_user_latest_announcement() to authentic
 -- insert into public.liberty_admins(user_id,role) values ('OWNER-UUID-HERE','owner');
 
 
+create or replace function public.liberty_is_user_banned(p_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as 'select exists(select 1 from public.liberty_user_bans b where b.user_id=p_user_id)';
+create or replace function public.liberty_is_room_banned(p_room_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as 'select exists(select 1 from public.liberty_room_bans b where b.room_id=p_room_id)';
+revoke all on function public.liberty_is_user_banned(uuid) from public;
+revoke all on function public.liberty_is_room_banned(uuid) from public;
+grant execute on function public.liberty_is_user_banned(uuid) to authenticated;
+grant execute on function public.liberty_is_room_banned(uuid) to authenticated;
+
 -- Moderation enforcement at database level: banned users cannot use core room features,
 -- and banned rooms disappear from room listings and cannot receive messages.
 drop policy if exists "liberty public rooms readable" on public.liberty_rooms;
 create policy "liberty public rooms readable" on public.liberty_rooms
  for select to authenticated using (
   (is_public or owner_id=auth.uid())
-  and not exists(select 1 from public.liberty_room_bans b where b.room_id=liberty_rooms.id)
+  and not public.liberty_is_room_banned(liberty_rooms.id)
  );
 drop policy if exists "liberty create own rooms" on public.liberty_rooms;
 create policy "liberty create own rooms" on public.liberty_rooms
  for insert to authenticated with check (
-  owner_id=auth.uid() and not exists(select 1 from public.liberty_user_bans b where b.user_id=auth.uid())
+  owner_id=auth.uid() and not public.liberty_is_user_banned(auth.uid())
  );
 drop policy if exists "liberty owner updates room" on public.liberty_rooms;
 create policy "liberty owner updates room" on public.liberty_rooms
@@ -226,13 +237,13 @@ create policy "liberty join public room" on public.liberty_room_members
   user_id=auth.uid() and role='member'
   and not exists(select 1 from public.liberty_user_bans b where b.user_id=auth.uid())
   and exists(select 1 from public.liberty_rooms r where r.id=room_id and r.is_public=true)
-  and not exists(select 1 from public.liberty_room_bans rb where rb.room_id=room_id)
+  and not public.liberty_is_room_banned(room_id)
  );
 drop policy if exists "liberty room messages readable to members" on public.liberty_messages;
 create policy "liberty room messages readable to members" on public.liberty_messages
  for select to authenticated using (
   not exists(select 1 from public.liberty_user_bans b where b.user_id=auth.uid())
-  and not exists(select 1 from public.liberty_room_bans rb where rb.room_id=liberty_messages.room_id)
+  and not public.liberty_is_room_banned(liberty_messages.room_id)
   and exists(select 1 from public.liberty_room_members m where m.room_id=liberty_messages.room_id and m.user_id=auth.uid())
  );
 drop policy if exists "liberty members send messages" on public.liberty_messages;
