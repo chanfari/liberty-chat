@@ -80,7 +80,9 @@ create policy "liberty members read own rooms" on public.liberty_room_members
 drop policy if exists "liberty join public room" on public.liberty_room_members;
 create policy "liberty join public room" on public.liberty_room_members
   for insert to authenticated with check (
-    user_id = auth.uid() and exists (
+    user_id = auth.uid()
+    and role = 'member'
+    and exists (
       select 1 from public.liberty_rooms r where r.id = room_id and r.is_public = true
     )
   );
@@ -157,3 +159,47 @@ drop trigger if exists liberty_room_owner_membership on public.liberty_rooms;
 create trigger liberty_room_owner_membership
   after insert on public.liberty_rooms
   for each row execute procedure public.liberty_add_room_owner();
+
+-- Only the room owner can promote a participant to moderator.
+-- The target is added to the room automatically if not already a member.
+create or replace function public.liberty_add_room_moderator(
+  p_room_id uuid,
+  p_user_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select r.owner_id into v_owner_id
+  from public.liberty_rooms r
+  where r.id = p_room_id;
+
+  if v_owner_id is null then
+    raise exception 'Room not found';
+  end if;
+
+  if v_owner_id <> auth.uid() then
+    raise exception 'Only the room owner can appoint moderators';
+  end if;
+
+  if p_user_id is null or p_user_id = v_owner_id then
+    raise exception 'Invalid moderator account';
+  end if;
+
+  insert into public.liberty_room_members (room_id, user_id, role)
+  values (p_room_id, p_user_id, 'moderator')
+  on conflict (room_id, user_id)
+  do update set role = 'moderator';
+end;
+$$;
+
+revoke all on function public.liberty_add_room_moderator(uuid, uuid) from public;
+grant execute on function public.liberty_add_room_moderator(uuid, uuid) to authenticated;
