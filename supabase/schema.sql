@@ -137,3 +137,23 @@ begin
     alter publication supabase_realtime add table public.liberty_messages;
   end if;
 end $$;
+
+-- Add the room owner as its first member so owner permissions and message policies work.
+create or replace function public.liberty_add_room_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.liberty_room_members (room_id, user_id, role)
+  values (new.id, new.owner_id, 'owner')
+  on conflict (room_id, user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists liberty_room_owner_membership on public.liberty_rooms;
+create trigger liberty_room_owner_membership
+  after insert on public.liberty_rooms
+  for each row execute procedure public.liberty_add_room_owner();
