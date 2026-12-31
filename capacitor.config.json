@@ -1,0 +1,9 @@
+{
+  "appId": "com.libertychat.app",
+  "appName": "Liberty Chat",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
