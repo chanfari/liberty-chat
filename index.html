@@ -24,12 +24,13 @@
 .landing-foot{margin-top:auto;padding-top:24px;color:#92869f;font-size:10px;display:flex;gap:9px;align-items:center}.landing-foot span{color:#e5bd78}
 @media(min-width:700px){.auth-landing{justify-content:center}.landing-brand{position:absolute;top:30px;right:35px}.landing-art{margin:0 auto 10px;height:245px}.landing-foot{position:absolute;bottom:28px}}
 
+.logo img,.landing-mark img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.logo,.landing-mark{overflow:hidden;padding:0}
 </style>
 </head>
 <body>
 <section class="auth-landing" id="authLanding" dir="rtl">
 <div class="auth-glow glow-one"></div><div class="auth-glow glow-two"></div>
-<div class="landing-brand"><div class="landing-mark">L</div><div><strong>LIBERTY <span>CHAT</span></strong><small>YOUR WORLD. YOUR VOICE.</small></div></div>
+<div class="landing-brand"><div class="landing-mark"><img src="assets/liberty-icon.svg" alt="Liberty Chat"></div><div><strong>LIBERTY <span>CHAT</span></strong><small>YOUR WORLD. YOUR VOICE.</small></div></div>
 <div class="landing-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="landing-core"><span>✦</span><b>L</b></div><div class="float-icon mic">♫</div><div class="float-icon chat">✉</div><div class="float-icon star">✧</div></div>
 <div class="landing-copy"><div class="welcome-tag"><i></i> مجتمعك يبدأ من هنا</div><h1>قرّب المسافات،<br><em>واجمع العالم.</em></h1><p>تواصل مع أصدقاء جدد، واصنع لحظاتك في عالم Liberty Chat.</p></div>
 <div class="landing-actions"><button class="landing-primary" id="landingSignup">إنشاء حساب جديد <span>←</span></button><button class="landing-secondary" id="landingLogin">تسجيل الدخول</button></div>
@@ -37,7 +38,7 @@
 </section>
 
 <main class="app" id="mainApp">
-<header class="top"><div class="brand"><div class="logo">L</div><div><b>LIBERTY CHAT</b><small>CONNECT · PLAY · ENJOY</small></div></div><button class="pill" id="accountBtn">👤 دخول / حساب</button></header>
+<header class="top"><div class="brand"><div class="logo"><img src="assets/liberty-icon.svg" alt="Liberty Chat"></div><div><b>LIBERTY CHAT</b><small>CONNECT · PLAY · ENJOY</small></div></div><button class="pill" id="accountBtn">👤 دخول / حساب</button></header>
 <section class="hero"><div class="eyebrow">✦ عالمك… صوتك… مجتمعك</div><h1>مرحبا بيك في Liberty Chat</h1><p>اكتشف أصدقاء جدد، شارك في المجتمعات، وتابع الغرف والفعاليات في تجربة اجتماعية عالمية بتصميم فاخر.</p><div class="actions"><button class="primary" id="exploreBtn">استكشف المجتمع</button><button class="secondary" id="createBtn">إنشاء حساب مجاني</button></div></section>
 <div class="section-head"><h2>اكتشف Liberty</h2><span class="muted">مساحتك الاجتماعية</span></div>
 <section class="grid">
