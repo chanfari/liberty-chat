@@ -212,11 +212,32 @@ async function openRoomInfo(room){
  if(room.background_url){panel.style.backgroundImage="linear-gradient(#171426d9,#171426ed),url("+JSON.stringify(room.background_url)+")";panel.style.backgroundSize="cover";panel.style.backgroundPosition="center";}
  const sub=document.createElement("div");sub.className="room-chat-sub";sub.textContent="المحادثة النصية المباشرة — الرسائل تظهر للأعضاء المتصلين.";
  const tools=document.createElement("div");tools.className="room-tools";
+ let roomPlayer=null,applyingRemotePlayback=false;
  if(room.owner_id===currentUser.id){
   const choices=[["cover","🖼️ تغيير الغلاف","image/*"],["background","🎨 تغيير الخلفية","image/*"],["music","🎵 اختيار موسيقى من الهاتف","audio/*"]];
   for(const [kind,label,accept] of choices){const btn=document.createElement("button");btn.type="button";btn.textContent=label;const file=document.createElement("input");file.type="file";file.accept=accept;file.className="room-custom-input";file.onchange=()=>uploadRoomMedia(room,kind,file.files?.[0]);btn.onclick=()=>file.click();tools.append(btn,file);}
  }
- if(room.music_url){const player=document.createElement("audio");player.controls=true;player.preload="metadata";player.src=room.music_url;player.setAttribute("aria-label","موسيقى الغرفة");tools.append(player);}
+ if(room.music_url){
+  const player=document.createElement("audio");
+  roomPlayer=player;player.controls=room.owner_id===currentUser.id;player.preload="metadata";
+  player.src=room.music_url;player.setAttribute("aria-label","موسيقى الغرفة");
+  if(room.owner_id!==currentUser.id){player.controls=false;player.setAttribute("aria-label","موسيقى الغرفة متزامنة مع صاحب الغرفة");}
+  const publishPlayback=async(isPlaying)=>{
+   if(applyingRemotePlayback||room.owner_id!==currentUser.id)return;
+   const {error}=await supabase.rpc("liberty_set_room_playback",{
+    p_room_id:room.id,p_track_url:room.music_url,p_track_title:room.music_title||"",
+    p_is_playing:isPlaying,p_position_seconds:Number(player.currentTime||0)
+   });
+   if(error)console.warn("Room playback sync:",error.message);
+  };
+  player.addEventListener("play",()=>publishPlayback(true));
+  player.addEventListener("pause",()=>publishPlayback(false));
+  player.addEventListener("seeked",()=>publishPlayback(!player.paused));
+  tools.append(player);
+  if(room.owner_id!==currentUser.id){
+   const note=document.createElement("small");note.textContent="الموسيقى تتزامن تلقائياً مع تشغيل وإيقاف صاحب الغرفة.";tools.append(note);
+  }
+ }
  if(tools.childNodes.length)panel.append(tools);
  const messages=document.createElement("div");messages.id="roomChatMessages";messages.className="room-chat-messages";messages.innerHTML='<div class="room-chat-empty">جارٍ تحميل الرسائل...</div>';
  const compose=document.createElement("form");compose.className="room-chat-compose";
@@ -240,7 +261,33 @@ async function openRoomInfo(room){
     if(row.sender_id===currentUser.id)author_name=profile?.display_name||"أنت";
     else {const {data:p}=await supabase.from("liberty_profiles").select("display_name").eq("id",row.sender_id).maybeSingle();author_name=p?.display_name||author_name;}
     addRoomMessage({...row,author_name});
+  })
+  .on("postgres_changes",{event:"*",schema:"public",table:"liberty_room_playback",filter:"room_id=eq."+room.id},async payload=>{
+    if(activeRoomId!==room.id||!roomPlayer)return;
+    const state=payload.new;
+    if(!state||state.track_url!==room.music_url)return;
+    applyingRemotePlayback=true;
+    try{
+      if(Number.isFinite(Number(state.position_seconds))&&Math.abs(roomPlayer.currentTime-Number(state.position_seconds))>1.5)
+        roomPlayer.currentTime=Number(state.position_seconds);
+      if(state.is_playing&&!roomPlayer.paused){/* already playing */}
+      else if(state.is_playing){await roomPlayer.play().catch(err=>console.warn("Playback requires user interaction:",err.message));}
+      else if(!roomPlayer.paused){roomPlayer.pause();}
+    }finally{applyingRemotePlayback=false;}
   }).subscribe();
+ if(roomPlayer){
+  const {data:state,error:stateError}=await supabase.from("liberty_room_playback").select("track_url,track_title,is_playing,position_seconds,updated_at").eq("room_id",room.id).maybeSingle();
+  if(stateError)console.warn("Initial room playback state:",stateError.message);
+  else if(state&&state.track_url===room.music_url){
+   applyingRemotePlayback=true;
+   try{
+    roomPlayer.currentTime=Number(state.position_seconds||0);
+    if(state.is_playing&&room.owner_id!==currentUser.id)
+      await roomPlayer.play().catch(err=>console.warn("Playback requires user interaction:",err.message));
+    else if(!state.is_playing)roomPlayer.pause();
+   }finally{applyingRemotePlayback=false;}
+  }
+ }
  compose.onsubmit=async e=>{
    e.preventDefault();const body=input.value.trim();if(!body||!activeRoomId)return;
    send.disabled=true;send.textContent="...";
