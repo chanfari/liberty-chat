@@ -49,6 +49,7 @@
 /* Liberty Chat couple artwork supplied by the user */
 .landing-art{background:linear-gradient(180deg,#100e1b18,#100e1b55),url('assets/liberty-couple.jpg') center 38%/cover no-repeat;border:1px solid #d6ad6b66;border-radius:24px;box-shadow:0 12px 42px #0008}
 .landing-art>.orbit,.landing-art>.landing-core,.landing-art>.float-icon{display:none!important}
+.voice-panel{width:100%;border:1px solid #66547c;background:#171426;border-radius:12px;padding:10px}.voice-actions{display:flex;gap:8px;flex-wrap:wrap}.voice-actions button{flex:1}.voice-status{display:block;width:100%;color:#cbbfda;font-size:11px;line-height:1.7}.voice-participants{display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:7px}.voice-participant{border:1px solid #4f4562;background:#2a2338;color:#efe4bd;border-radius:99px;padding:6px 9px;font-size:10px}.voice-audio{display:none}
 </style>
 </head>
 <body>
@@ -66,7 +67,7 @@
 <section class="hero"><div class="eyebrow">✦ عالمك… صوتك… مجتمعك</div><h1>مرحبا بيك في Liberty Chat</h1><p>اكتشف أصدقاء جدد، شارك في المجتمعات، وتابع الغرف والفعاليات في تجربة اجتماعية عالمية بتصميم فاخر.</p><div class="actions"><button class="primary" id="exploreBtn">استكشف المجتمع</button><button class="secondary" id="createBtn">إنشاء حساب مجاني</button></div></section>
 <div class="section-head"><h2>اكتشف Liberty</h2><span class="muted">مساحتك الاجتماعية</span></div>
 <section class="grid">
-<article class="tile"><div class="ico">🎙️</div><b>غرف صوتية</b><p>مجتمعات وجلسات مباشرة — سيتم تفعيل الصوت في المرحلة التالية.</p></article>
+<article class="tile"><div class="ico">🎙️</div><b>غرف صوتية</b><p>انضم للصوت المباشر داخل الغرف بعد إعداد LiveKit.</p></article>
 <article class="tile"><div class="ico">🎮</div><b>ألعاب وتحديات</b><p>مساحة مخصصة للألعاب والأنشطة الاجتماعية.</p></article>
 <article class="tile"><div class="ico">🎁</div><b>هدايا ومكافآت</b><p>تجربة تفاعلية ونظام هدايا مستقبلي.</p></article>
 <article class="tile"><div class="ico">🛡️</div><b>مجتمع آمن</b><p>ملفات شخصية وإدارة وصلاحيات للمجتمع.</p></article>
@@ -74,7 +75,7 @@
 <div class="section-head" id="rooms"><h2>الغرف والمجتمعات</h2><button class="primary" id="createRoomBtn" style="padding:8px 12px;font-size:12px">＋ إنشاء غرفة</button></div>
 <div class="chips"><button class="chip active">الكل</button><button class="chip">🎙️ دردشة</button><button class="chip">🎵 موسيقى</button><button class="chip">🌍 عالمي</button><button class="chip">🎮 ألعاب</button></div>
 <section class="rooms" id="roomsList"><div class="empty">سجّل الدخول لعرض الغرف الحقيقية.</div></section>
-<div class="notice" id="statusNote">أنشئ حسابك أو سجل الدخول لحجز اسمك وإعداد ملفك الشخصي. الغرف الصوتية والألعاب والهدايا الفعلية تحتاج مراحل تطوير وربط إضافية.</div>
+<div class="notice" id="statusNote">أنشئ حسابك أو سجل الدخول لحجز اسمك وإعداد ملفك الشخصي. الصوت المباشر يحتاج إعداد LiveKit، بينما أدوات المجتمع الأخرى جاهزة للاستخدام التدريجي.</div>
 </main>
 <nav class="nav"><button class="active" data-target="home"><span>⌂</span>الرئيسية</button><button data-target="rooms"><span>🎙</span>الغرف</button><button data-target="games"><span>🎮</span>الألعاب</button><button id="profileNav"><span>♙</span>حسابي</button></nav>
 <div class="modal" id="modal"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><button class="close" id="closeBtn" aria-label="إغلاق">×</button><h3 id="dialogTitle">حساب Liberty Chat</h3><p id="dialogText">اختار طريقة الدخول أو أنشئ حساباً جديداً.</p>
@@ -90,6 +91,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { Browser } from "https://cdn.jsdelivr.net/npm/@capacitor/browser@7/+esm";
 import { App } from "https://cdn.jsdelivr.net/npm/@capacitor/app@7/+esm";
+import { Room, RoomEvent } from "https://cdn.jsdelivr.net/npm/livekit-client@2.15.8/+esm";
 const SUPABASE_URL="https://fjnvqvrsproerlywghge.supabase.co";
 const SUPABASE_KEY="sb_publishable_oqSxMFHaQu-Cw0Kx59lXBg_F5CCMKxD";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -99,13 +101,14 @@ const landing=$("authLanding"),mainApp=$("mainApp"),bottomNav=document.querySele
 function showSignedIn(){landing.style.display="none";mainApp.classList.add("authenticated");bottomNav.classList.add("authenticated");$("goldBalance").style.display="inline-block";}
 function showSignedOut(){$("goldBalance").style.display="none";landing.style.display="flex";mainApp.classList.remove("authenticated");bottomNav.classList.remove("authenticated");closeModal();}
 let authMode="login",authMethod="email",phoneOtpSent=false,currentUser=null,profile=null,busy=false,syncInFlight=null,syncInFlightId=null;
+let activeVoiceRoom=null,activeVoiceRoomId=null,microphoneMuted=false;
 function feedback(message,type=""){const el=$("feedback");el.textContent=message;el.className="hint "+type;}
 function showModal(){modal.classList.add("show");modal.setAttribute("aria-hidden","false");}
 function closeModal(){modal.classList.remove("show");modal.setAttribute("aria-hidden","true");}
 function setMode(mode){authMode=mode;authMethod="email";$("passwordInput").placeholder="كلمة المرور (6 أحرف على الأقل)";$("authTabs").style.display="flex";$("emailInput").style.display="block";$("passwordInput").style.display="block";$("forgotPasswordBtn").style.display=mode==="login"?"block":"none";$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("emailFields").style.display="block";$("phoneFields").style.display="none";$("profileFields").style.display="none";if($("vipPanel"))$("vipPanel").style.display="none";if($("gamesArea"))$("gamesArea").style.display="none";$("googleBtn").style.display="block";$("phoneModeBtn").style.display="block";$("orDivider").style.display="flex";$("nameInput").style.display=mode==="signup"?"block":"none";$("submitBtn").style.display="block";$("signoutBtn").style.display="none";$("submitBtn").textContent=mode==="signup"?"إنشاء الحساب":"تسجيل الدخول";$("dialogTitle").textContent=mode==="signup"?"إنشاء حساب جديد":"تسجيل الدخول";$("dialogText").textContent=mode==="signup"?"سجّل بالبريد الإلكتروني، أو استعمل Google أو رقم الهاتف.":"مرحبا بعودتك إلى Liberty Chat.";feedback("");}
 function setBusy(value,label){busy=value;$("submitBtn").disabled=value;$("submitBtn").textContent=value?label:(authMode==="recovery"?"حفظ كلمة المرور":authMode==="signup"?"إنشاء الحساب":authMethod==="phone"?(phoneOtpSent?"تأكيد الرمز":"إرسال رمز SMS"):"تسجيل الدخول");}
 function openAuth(mode="login"){setMode(mode);showModal();}
-async function updateAccount(){const label=currentUser?(profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email||currentUser.phone||"حسابي"):"👤 دخول / حساب";$("accountBtn").textContent=currentUser?"👤 "+label:"👤 دخول / حساب";$("statusNote").textContent=currentUser?"أهلاً "+label+"! حسابك متصل. أكمل ملفك الشخصي من قسم حسابي.":"أنشئ حسابك أو سجل الدخول لحجز اسمك وإعداد ملفك الشخصي. الغرف الصوتية والألعاب والهدايا الفعلية تحتاج مراحل تطوير وربط إضافية.";}
+async function updateAccount(){const label=currentUser?(profile?.display_name||currentUser.user_metadata?.display_name||currentUser.email||currentUser.phone||"حسابي"):"👤 دخول / حساب";$("accountBtn").textContent=currentUser?"👤 "+label:"👤 دخول / حساب";$("statusNote").textContent=currentUser?"أهلاً "+label+"! حسابك متصل. أكمل ملفك الشخصي من قسم حسابي.":"أنشئ حسابك أو سجل الدخول لحجز اسمك وإعداد ملفك الشخصي. الصوت المباشر يحتاج إعداد LiveKit، بينما أدوات المجتمع الأخرى جاهزة للاستخدام التدريجي.";}
 async function loadProfile(user){const {data,error}=await supabase.from("liberty_profiles").select("id,display_name,age,avatar_url").eq("id",user.id).maybeSingle();if(error)throw error;profile=data;await updateAccount();return data;}
 function showProfileEditor(user){currentUser=user;authMode="profile";$('submitBtn').style.display='block';$('signoutBtn').style.display='none';$('emailFields').style.display='none';$('phoneFields').style.display='none';$('profileFields').style.display='block';$("dialogTitle").textContent="أكمل ملفك الشخصي";$("dialogText").textContent="اختار اسمك وصورتك وحدد عمرك حتى يكتمل حسابك.";for(const id of ["authTabs","googleBtn","phoneModeBtn","orDivider","emailFields","phoneFields"])$(id).style.display="none";$("profileFields").style.display="block";$("profileName").value=user.user_metadata?.display_name||user.email?.split("@")[0]||"";$("profileAge").value="";$("avatarPreview").src=user.user_metadata?.avatar_url||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='40' fill='%23342b49'/%3E%3Ctext x='40' y='52' text-anchor='middle' font-size='38' fill='%23edc879'%3E%E2%98%BA%3C/text%3E%3C/svg%3E";$("submitBtn").style.display="block";$("submitBtn").textContent="حفظ الملف الشخصي";$("signoutBtn").style.display="none";feedback("");showModal();}
 async function saveProfile(){const name=$("profileName").value.trim(),age=Number($("profileAge").value),file=$("avatarInput").files?.[0];if(name.length<2)throw new Error("الاسم لازم يكون حرفين على الأقل.");if(!Number.isInteger(age)||age<13||age>120)throw new Error("أدخل عمراً صحيحاً من 13 إلى 120 سنة.");let avatarUrl=profile?.avatar_url||currentUser.user_metadata?.avatar_url||null;if(file){if(file.size>5*1024*1024)throw new Error("الصورة أكبر من 5 ميغابايت.");if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("صيغة الصورة غير مدعومة.");const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;const {error:uploadError}=await supabase.storage.from("avatars").upload(path,file,{upsert:false,contentType:file.type});if(uploadError)throw uploadError;const {data}=supabase.storage.from("avatars").getPublicUrl(path);avatarUrl=data.publicUrl;}
@@ -181,6 +184,116 @@ async function joinRoom(room){
  if(error&&error.code!=="23505"){alert("تعذر الانضمام: "+error.message);return;}
  await loadRooms();alert("راك عضو في الغرفة الآن.");
 }
+async function disconnectVoice(){
+ if(!activeVoiceRoom)return;
+ const room=activeVoiceRoom;
+ activeVoiceRoom=null;
+ activeVoiceRoomId=null;
+ await room.disconnect().catch(()=>{});
+ document.querySelectorAll(".voice-audio").forEach(audio=>audio.remove());
+}
+async function joinVoice(room,status,participantList,joinButton,muteButton){
+ if(!currentUser){openAuth("login");return;}
+ if(activeVoiceRoom){
+  await disconnectVoice();
+ }
+ joinButton.disabled=true;
+ joinButton.textContent="جارٍ الانضمام...";
+ status.textContent="إنشاء إذن دخول الصوت...";
+ try{
+  const {data,error}=await supabase.functions.invoke("liberty-livekit-token",{body:{room_id:room.id}});
+  if(error)throw error;
+  if(!data?.token||!data?.server_url)throw new Error(data?.error||"تعذر إنشاء إذن دخول الصوت.");
+  const roomConnection=new Room({adaptiveStream:true,dynacast:true});
+  roomConnection.on(RoomEvent.TrackSubscribed,(track)=>{
+   if(track.kind==="audio"){
+    const audio=track.attach();
+    audio.className="voice-audio";
+    document.body.append(audio);
+   }
+  });
+  roomConnection.on(RoomEvent.TrackUnsubscribed,(track)=>{
+   track.detach().forEach(element=>element.remove());
+  });
+  const renderVoiceParticipants=()=>{
+   participantList.replaceChildren();
+   const participants=[roomConnection.localParticipant,...roomConnection.remoteParticipants.values()];
+   participants.forEach(participant=>{
+    const badge=document.createElement("span");
+    badge.className="voice-participant";
+    badge.textContent="● "+(participant.name||participant.identity||"عضو");
+    participantList.append(badge);
+   });
+  };
+  roomConnection.on(RoomEvent.ParticipantConnected,renderVoiceParticipants);
+  roomConnection.on(RoomEvent.ParticipantDisconnected,renderVoiceParticipants);
+  roomConnection.on(RoomEvent.Disconnected,()=>{
+   if(activeVoiceRoom===roomConnection){
+    activeVoiceRoom=null;
+    activeVoiceRoomId=null;
+    microphoneMuted=false;
+    status.textContent="تم قطع اتصال الصوت.";
+    joinButton.textContent="انضم للصوت";
+    joinButton.disabled=false;
+    muteButton.disabled=true;
+    participantList.replaceChildren();
+   }
+  });
+  await roomConnection.connect(data.server_url,data.token);
+  await roomConnection.localParticipant.setMicrophoneEnabled(true);
+  activeVoiceRoom=roomConnection;
+  activeVoiceRoomId=room.id;
+  microphoneMuted=false;
+  status.textContent="متصل بالصوت المباشر.";
+  joinButton.textContent="غادر الصوت";
+  joinButton.disabled=false;
+  muteButton.disabled=false;
+  muteButton.textContent="كتم الميكروفون";
+  renderVoiceParticipants();
+ }catch(error){
+  status.textContent="تعذر الانضمام للصوت: "+(error.message||"تحقق من إعداد LiveKit.");
+  joinButton.textContent="انضم للصوت";
+  joinButton.disabled=false;
+ }
+}
+function setupVoiceControls(panel,room){
+ const panelWrap=document.createElement("div");
+ panelWrap.className="voice-panel";
+ const actions=document.createElement("div");
+ actions.className="voice-actions";
+ const join=document.createElement("button");
+ join.type="button";
+ join.textContent="انضم للصوت";
+ const mute=document.createElement("button");
+ mute.type="button";
+ mute.textContent="كتم الميكروفون";
+ mute.disabled=true;
+ const status=document.createElement("small");
+ status.className="voice-status";
+ status.textContent="الصوت المباشر متاح للأعضاء.";
+ const participants=document.createElement("div");
+ participants.className="voice-participants";
+ join.onclick=async()=>{
+  if(activeVoiceRoom&&activeVoiceRoomId===room.id){
+   await disconnectVoice();
+   status.textContent="غادرت الصوت المباشر.";
+   join.textContent="انضم للصوت";
+   mute.disabled=true;
+   participants.replaceChildren();
+  }else{
+   await joinVoice(room,status,participants,join,mute);
+  }
+ };
+ mute.onclick=async()=>{
+  if(!activeVoiceRoom)return;
+  microphoneMuted=!microphoneMuted;
+  await activeVoiceRoom.localParticipant.setMicrophoneEnabled(!microphoneMuted);
+  mute.textContent=microphoneMuted?"تشغيل الميكروفون":"كتم الميكروفون";
+ };
+ actions.append(join,mute);
+ panelWrap.append(actions,status,participants);
+ panel.append(panelWrap);
+}
 let activeRoomChannel=null;
 let activeRoomId=null;
 function closeRoomChat(){
@@ -188,6 +301,7 @@ function closeRoomChat(){
  if(wrap)wrap.remove();
  if(activeRoomChannel){supabase.removeChannel(activeRoomChannel);activeRoomChannel=null;}
  activeRoomId=null;
+ disconnectVoice();
 }
 function addRoomMessage(message){
  const box=document.getElementById("roomChatMessages");
@@ -245,6 +359,7 @@ async function openRoomInfo(room){
    const note=document.createElement("small");note.textContent="الموسيقى تتزامن مع تشغيل وإيقاف صاحب الغرفة. قد تحتاج الضغط على تشغيل للسماح بالصوت.";tools.append(note);
   }
  }
+ setupVoiceControls(tools,room);
  if(tools.childNodes.length)panel.append(tools);
  const messages=document.createElement("div");messages.id="roomChatMessages";messages.className="room-chat-messages";messages.innerHTML='<div class="room-chat-empty">جارٍ تحميل الرسائل...</div>';
  const compose=document.createElement("form");compose.className="room-chat-compose";
@@ -356,7 +471,7 @@ if(window.Capacitor?.isNativePlatform?.()){
 $("phoneModeBtn").onclick=()=>{authMethod="phone";phoneOtpSent=false;$("emailFields").style.display="none";$("phoneFields").style.display="block";$("otpInput").style.display="none";$("googleBtn").style.display="none";$("phoneModeBtn").style.display="none";$("orDivider").style.display="none";$("authTabs").style.display="none";$("dialogTitle").textContent="الدخول برقم الهاتف";$("dialogText").textContent="أدخل رقمك بالصيغة الدولية، مثال الجزائر +213."; $("submitBtn").textContent="إرسال رمز SMS";feedback("");};
 $("submitBtn").onclick=async()=>{if(busy)return;setBusy(true,"جارٍ التنفيذ...");try{if(authMode==="profile"){await saveProfile();return;}if(authMode==="recovery"){const newPassword=$("passwordInput").value;if(newPassword.length<6)throw new Error("كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل.");const {error}=await supabase.auth.updateUser({password:newPassword});if(error)throw error;feedback("تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.","success");setMode("login");$("passwordInput").value="";return;}if(authMethod==="phone"){const phone=$("phoneInput").value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone))throw new Error("اكتب الرقم بالصيغة الدولية مثل +213XXXXXXXXX.");if(!phoneOtpSent){const {error}=await supabase.auth.signInWithOtp({phone});if(error)throw error;phoneOtpSent=true;$("otpInput").style.display="block";$("dialogText").textContent="أدخل رمز SMS الذي وصلك.";feedback("تم طلب رمز التحقق. إذا لم يصلك، تحقق من إعداد مزوّد SMS في Supabase.","success");$("submitBtn").textContent="تأكيد الرمز";return;}const token=$("otpInput").value.trim();if(!/^\d{4,8}$/.test(token))throw new Error("أدخل رمز SMS الصحيح.");const {data,error}=await supabase.auth.verifyOtp({phone,token,type:"sms"});if(error)throw error;currentUser=data.user;await syncUser(currentUser);if(profile&&profile.age)closeModal();return;}
 const email=$("emailInput").value.trim(),password=$("passwordInput").value;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("أدخل بريداً إلكترونياً صحيحاً.");if(password.length<6)throw new Error("كلمة المرور يجب أن تكون 6 أحرف على الأقل.");let result;if(authMode==="signup"){const displayName=$("nameInput").value.trim()||email.split("@")[0];result=await supabase.auth.signUp({email,password,options:{data:{display_name:displayName},emailRedirectTo:window.location.origin+window.location.pathname}});}else{result=await supabase.auth.signInWithPassword({email,password});}if(result.error)throw result.error;if(authMode==="signup"&&!result.data.session){feedback("تم إنشاء الحساب. إعداد Supabase يطلب تأكيد البريد حالياً؛ افتح رسالة التأكيد، ثم سجل الدخول. لإلغاء التأكيد يلزم تعطيل Confirm email من إعدادات Supabase Auth.","success");$("submitBtn").textContent="تم إنشاء الحساب";return;}currentUser=result.data.user||result.data.session?.user;await syncUser(currentUser);if(profile&&profile.age)closeModal();}catch(e){feedback(e.message||"حدث خطأ غير متوقع.","error");}finally{setBusy(false);}};
-document.querySelectorAll(".roomjoin").forEach(button=>button.onclick=()=>{if(!currentUser)openAuth("login");else{feedback("واجهة الغرف قيد التجهيز؛ الصوت المباشر سيتم ربطه في المرحلة التالية.");showModal();$("dialogTitle").textContent="الغرف الصوتية";$("dialogText").textContent="تم تجهيز واجهة المجتمع. تفعيل الصوت المباشر يحتاج خدمة صوتية وربطها بالخادم.";for(const id of ["authTabs","googleBtn","phoneModeBtn","orDivider","emailFields","phoneFields","profileFields","submitBtn","signoutBtn"])$(id).style.display="none";}});
+document.querySelectorAll(".roomjoin").forEach(button=>button.onclick=()=>{if(!currentUser)openAuth("login");else{$("rooms").scrollIntoView({behavior:"smooth"});}});
 document.querySelectorAll(".nav [data-target]").forEach(button=>button.onclick=()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));button.classList.add("active");if(button.dataset.target==="rooms")$("rooms").scrollIntoView({behavior:"smooth"});else if(button.dataset.target==="games"){openGamesCenter();}else window.scrollTo({top:0,behavior:"smooth"});});
 modal.onclick=e=>{if(e.target===modal)closeModal();};document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){setTimeout(showRecoveryForm,0);return;}currentUser=session?.user||null;if(event==="SIGNED_IN"&&currentUser){setTimeout(()=>syncUser(currentUser),0);}else if(event==="SIGNED_OUT"){profile=null;showSignedOut();updateAccount();}});
