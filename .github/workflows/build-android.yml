@@ -79,7 +79,7 @@ jobs:
           """
           if 'android:host="login-callback"' not in content:
               content = content.replace("</activity>", intent + "        </activity>", 1)
-              manifest.write_text(content)
+          manifest.write_text(content)
           PY
       - name: Sync web app
         run: npx cap sync android
