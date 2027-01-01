@@ -64,10 +64,12 @@ jobs:
           from pathlib import Path
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
-          audio_permissions = """    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <uses-permission android:name="android.permission.INTERNET" />
-"""
+          audio_permissions = "\n".join([
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              "",
+          ])
           if 'android.permission.RECORD_AUDIO' not in content:
               content = content.replace("<uses-permission", audio_permissions + "<uses-permission", 1)
           intent = """            <intent-filter>
