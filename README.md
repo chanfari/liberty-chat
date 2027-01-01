@@ -22,6 +22,7 @@
 5. `supabase/production-baseline.sql`
 6. `supabase/2027-01-01-integrity-playback-upgrade.sql`
 7. `supabase/room-visibility-upgrade.sql`
+8. `supabase/admin-rpc-alignment.sql`
 
 لا تنفذ ملف `schema.sql` مرة أخرى كبديل عن ملفات الترقية؛ فهو نسخة الأساس نفسها تقريباً وليس سجل ترحيلات منفصلاً.
 
