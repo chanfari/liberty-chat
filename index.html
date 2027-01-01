@@ -235,7 +235,14 @@ async function openRoomInfo(room){
   player.addEventListener("seeked",()=>publishPlayback(!player.paused));
   tools.append(player);
   if(room.owner_id!==currentUser.id){
-   const note=document.createElement("small");note.textContent="الموسيقى تتزامن تلقائياً مع تشغيل وإيقاف صاحب الغرفة.";tools.append(note);
+   const listen=document.createElement("button");listen.type="button";listen.textContent="▶ تشغيل الموسيقى المتزامنة";
+   listen.onclick=async()=>{
+    const {data:state,error}=await supabase.from("liberty_room_playback").select("position_seconds,is_playing").eq("room_id",room.id).maybeSingle();
+    if(error){alert("تعذر جلب حالة الموسيقى: "+error.message);return;}
+    if(state){roomPlayer.currentTime=Number(state.position_seconds||0);try{await roomPlayer.play();}catch(e){alert("اضغط تشغيل مرة أخرى للسماح بتشغيل الصوت.");}}
+   };
+   tools.append(listen);
+   const note=document.createElement("small");note.textContent="الموسيقى تتزامن مع تشغيل وإيقاف صاحب الغرفة. قد تحتاج الضغط على تشغيل للسماح بالصوت.";tools.append(note);
   }
  }
  if(tools.childNodes.length)panel.append(tools);
