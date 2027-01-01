@@ -153,6 +153,20 @@ begin
 end;
 $$;
 
+
+-- 6) Prevent an owner from deleting the membership that grants room-owner access.
+drop policy if exists "liberty leave own membership" on public.liberty_room_members;
+create policy "liberty leave own membership"
+on public.liberty_room_members for delete to authenticated
+using (
+  user_id = auth.uid()
+  and not exists (
+    select 1 from public.liberty_rooms r
+    where r.id = liberty_room_members.room_id
+      and r.owner_id = auth.uid()
+  )
+);
+
 commit;
 
 -- After applying, verify:
