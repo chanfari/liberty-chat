@@ -70,6 +70,17 @@ supabase functions deploy liberty-livekit-token
 4. لا تضع `LIVEKIT_API_SECRET` داخل `index.html` أو أي ملف عميل Android.
 5. افتح الغرفة وسجّل الدخول، ثم اضغط `انضم للصوت`. الميكروفون يطلب إذناً من المتصفح أو Android عند أول انضمام.
 
+## نشر الصوت تلقائياً بعد توفر بيانات LiveKit
+
+بعد تسجيل الدخول إلى Supabase CLI، نفّذ:
+
+```bash
+npx supabase@latest login
+./scripts/deploy-livekit.sh "wss://..." "api-key" "api-secret"
+```
+
+السكريبت ينشر Edge Function ويضع الأسرار في Supabase؛ لا يكتب الأسرار في Git.
+
 ## Android
 يتم إنشاء APK تجريبي عبر GitHub Actions عند تحديث ملفات التطبيق. يُرفع الناتج كـ Artifact باسم `Liberty-Chat-Android-APK` بعد نجاح البناء. لا تعتبر النسخة جاهزة للنشر العام قبل اختبار الدخول والغرف والصلاحيات على جهاز فعلي.
 
