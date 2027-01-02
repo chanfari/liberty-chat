@@ -12,6 +12,12 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+// Best-effort per-isolate limiter: 10 requests per user in a rolling 60-second window.
+// For a strict distributed limit, replace this with a shared atomic rate-limit store.
+const requestWindows = new Map<string, number[]>();
+const RATE_LIMIT = 10;
+const RATE_WINDOW_MS = 60_000;
+
 const SYSTEM_PROMPT = `
 You are Liberty Chat's technical and community operations copilot.
 Help authorized administrators understand the project, troubleshoot issues,
@@ -53,9 +59,21 @@ Deno.serve(async (request) => {
       .eq("user_id", authData.user.id)
       .maybeSingle();
     if (adminError) throw adminError;
-    if (!admin || !["owner", "admin"].includes(admin.role)) {
-      return json({ error: "Administrator access required" }, 403);
+    if (!admin || admin.role !== "owner") {
+      return json({ error: "Owner access required" }, 403);
     }
+
+    const now = Date.now();
+    const recent = (requestWindows.get(authData.user.id) || []).filter((time) => now - time < RATE_WINDOW_MS);
+    if (recent.length >= RATE_LIMIT) {
+      const retryAfter = Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - recent[0])) / 1000));
+      return new Response(JSON.stringify({ error: "Rate limit exceeded. Try again shortly." }), {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": String(retryAfter) },
+      });
+    }
+    recent.push(now);
+    requestWindows.set(authData.user.id, recent);
 
     const body = await request.json();
     const incoming = body?.messages;

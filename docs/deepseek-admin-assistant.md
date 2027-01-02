@@ -52,11 +52,12 @@ The `admin.html` dashboard now has a **مساعد DeepSeek AI** tab. It uses the
 
 - Supports Arabic, French, and English responses.
 - Uses the DeepSeek Chat API on the server.
-- Only authenticated Liberty Chat administrators can call it.
+- Only the authenticated owner (`liberty_admins.role = owner`) can call it; admins, moderators, and regular users receive HTTP 403.
 - Accepts 1–12 user/assistant messages, each up to 6,000 characters.
+- Limits each owner to 10 requests per rolling 60 seconds per Edge Function isolate; the 11th rapid request returns HTTP 429. This in-memory limiter is best-effort and is not a distributed production-grade quota across multiple isolates.
 - The assistant can explain and propose changes; it cannot execute admin actions or database writes.
 - The function has request-size limits but production deployments should add per-user rate limiting and usage monitoring before broad rollout.
 
 ## 6. Smoke test
 
-After deployment, call the function from the authenticated admin page with a simple request such as `Reply in Arabic with: Liberty Chat AI is connected.`. Verify that a non-admin account receives HTTP 403 and that no API key appears in browser network responses or repository files.
+After deployment, call the function from the authenticated admin page with a simple request such as `Reply in Arabic with: Liberty Chat AI is connected.`. Verify that a moderator or regular account receives HTTP 403, and that the 11th rapid owner request receives HTTP 429. Confirm no API key appears in browser network responses or repository files.
