@@ -89,3 +89,8 @@ npx supabase@latest login
 
 ## الأمان
 لا تشارك كلمة المرور أو مفاتيح Supabase السرية. المفتاح العام publishable/anon فقط هو الذي يمكن وضعه في تطبيق العميل مع تفعيل سياسات RLS الصحيحة. أي ميزة تتضمن أموالاً حقيقية أو سحباً أو مراهنات تحتاج مراجعة قانونية وترخيصاً مناسباً.
+
+
+## إصلاح تسجيل الدخول عبر Google
+
+راجع [دليل تشخيص Google OAuth بالعربية](docs/google-oauth-troubleshooting-ar.md). سجلات Supabase أظهرت خطأ `invalid_client` بسبب Google Client Secret غير صالح؛ لا تضع السر في ملفات الواجهة أو GitHub.
