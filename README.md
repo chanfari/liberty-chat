@@ -28,6 +28,9 @@
 11. `supabase/2027-01-02-enforce-announcement-and-room-member-permissions.sql`
 12. `supabase/2027-01-02-owner-deepseek-rate-limit.sql`
 13. `supabase/2027-01-02-owner-ai-capability.sql`
+14. `supabase/2027-01-02-harden-duplicate-room-policies.sql`
+15. `supabase/2027-01-02-fix-room-read-policy-recursion.sql`
+16. `supabase/2027-01-02-use-security-definer-ban-helpers-in-rls.sql`
 
 لا تنفذ ملف `schema.sql` مرة أخرى كبديل عن ملفات الترقية؛ فهو نسخة الأساس نفسها تقريباً وليس سجل ترحيلات منفصلاً.
 
