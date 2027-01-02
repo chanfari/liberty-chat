@@ -73,7 +73,7 @@
 <article class="tile"><div class="ico">🛡️</div><b>مجتمع آمن</b><p>ملفات شخصية وإدارة وصلاحيات للمجتمع.</p></article>
 </section>
 <div class="section-head" id="rooms"><h2>الغرف والمجتمعات</h2><button class="primary" id="createRoomBtn" style="padding:8px 12px;font-size:12px">＋ إنشاء غرفة</button></div>
-<div class="chips"><button class="chip active">الكل</button><button class="chip">🎙️ دردشة</button><button class="chip">🎵 موسيقى</button><button class="chip">🌍 عالمي</button><button class="chip">🎮 ألعاب</button></div>
+<div class="chips"><button class="chip active" data-category="all">الكل</button><button class="chip" data-category="social">🎙️ دردشة</button><button class="chip" data-category="music">🎵 موسيقى</button><button class="chip" data-category="world">🌍 عالمي</button><button class="chip" data-category="games">🎮 ألعاب</button></div>
 <section class="rooms" id="roomsList"><div class="empty">سجّل الدخول لعرض الغرف الحقيقية.</div></section>
 <div class="notice" id="statusNote">أنشئ حسابك أو سجل الدخول لحجز اسمك وإعداد ملفك الشخصي. الصوت المباشر يحتاج إعداد LiveKit، بينما أدوات المجتمع الأخرى جاهزة للاستخدام التدريجي.</div>
 </main>
@@ -101,7 +101,7 @@ const landing=$("authLanding"),mainApp=$("mainApp"),bottomNav=document.querySele
 function showSignedIn(){landing.style.display="none";mainApp.classList.add("authenticated");bottomNav.classList.add("authenticated");$("goldBalance").style.display="inline-block";}
 function showSignedOut(){$("goldBalance").style.display="none";landing.style.display="flex";mainApp.classList.remove("authenticated");bottomNav.classList.remove("authenticated");closeModal();}
 let authMode="login",authMethod="email",phoneOtpSent=false,currentUser=null,profile=null,busy=false,syncInFlight=null,syncInFlightId=null;
-let activeVoiceRoom=null,activeVoiceRoomId=null,microphoneMuted=false;
+let activeVoiceRoom=null,activeVoiceRoomId=null,microphoneMuted=false,activeRoomCategory="all";
 function feedback(message,type=""){const el=$("feedback");el.textContent=message;el.className="hint "+type;}
 function showModal(){modal.classList.add("show");modal.setAttribute("aria-hidden","false");}
 function closeModal(){modal.classList.remove("show");modal.setAttribute("aria-hidden","true");}
@@ -138,7 +138,7 @@ async function syncUser(user){
  })();
  try{await syncInFlight;}finally{syncInFlight=null;syncInFlightId=null;}
 }
-$("createRoomBtn").onclick=createRoom;$("landingLogin").onclick=()=>openAuth("login");$("landingSignup").onclick=()=>openAuth("signup");$("accountBtn").onclick=()=>currentUser?openProfile():openAuth("login");$("createBtn").onclick=()=>openAuth("signup");$("profileNav").onclick=()=>currentUser?openProfile():openAuth("login");$("loginTab").onclick=()=>setMode("login");$("signupTab").onclick=()=>setMode("signup");$("closeBtn").onclick=closeModal;$("exploreBtn").onclick=()=>$("rooms").scrollIntoView({behavior:"smooth"});$("signoutBtn").onclick=async()=>{const {error}=await supabase.auth.signOut();if(error){feedback(error.message,"error");return;}currentUser=null;profile=null;showSignedOut();await updateAccount();};
+document.querySelectorAll(".chips [data-category]").forEach(button=>button.onclick=async()=>{activeRoomCategory=button.dataset.category;document.querySelectorAll(".chips .chip").forEach(item=>item.classList.toggle("active",item===button));await loadRooms();});\n$("createRoomBtn").onclick=createRoom;$("landingLogin").onclick=()=>openAuth("login");$("landingSignup").onclick=()=>openAuth("signup");$("accountBtn").onclick=()=>currentUser?openProfile():openAuth("login");$("createBtn").onclick=()=>openAuth("signup");$("profileNav").onclick=()=>currentUser?openProfile():openAuth("login");$("loginTab").onclick=()=>setMode("login");$("signupTab").onclick=()=>setMode("signup");$("closeBtn").onclick=closeModal;$("exploreBtn").onclick=()=>$("rooms").scrollIntoView({behavior:"smooth"});$("signoutBtn").onclick=async()=>{const {error}=await supabase.auth.signOut();if(error){feedback(error.message,"error");return;}currentUser=null;profile=null;showSignedOut();await updateAccount();};
 
 let currentVipLevel=0;
 const vipBenefits={1:"شارة VIP وإطار أساسي للملف الشخصي.",2:"كل مزايا VIP 1 + ألوان اسم إضافية.",3:"كل ما سبق + خلفيات ملف حصرية.",4:"كل ما سبق + ثيمات غرف إضافية.",5:"كل ما سبق + أولوية دعم المجتمع.",6:"كل ما سبق + شارات دخول متقدمة.",7:"كل ما سبق + مؤثرات ملف وغرفة مميزة.",8:"كل ما سبق + حزم مظهر حصرية.",9:"كل ما سبق + مزايا مجتمع موسعة.",10:"كل ما سبق + لقب VIP 10 ومظهر النخبة."};
@@ -151,9 +151,9 @@ async function loadRooms(){
  const list=$("roomsList");
  if(!currentUser){list.innerHTML='<div class="empty">سجّل الدخول لعرض الغرف.</div>';return;}
  list.innerHTML='<div class="empty">جارٍ تحميل الغرف...</div>';
- const {data,error}=await supabase.from("liberty_rooms").select("id,name,description,category,is_public,owner_id,created_at,cover_url,background_url,music_url,music_title").eq("is_public",true).order("created_at",{ascending:false}).limit(50);
+ let roomsQuery=supabase.from("liberty_rooms").select("id,name,description,category,is_public,owner_id,created_at,cover_url,background_url,music_url,music_title").eq("is_public",true);\n if(activeRoomCategory!=="all")roomsQuery=roomsQuery.eq("category",activeRoomCategory);\n const {data,error}=await roomsQuery.order("created_at",{ascending:false}).limit(50);
  if(error){list.textContent="تعذر تحميل الغرف: "+error.message;return;}
- if(!data?.length){list.innerHTML='<div class="empty">مازال ما كاين حتى غرفة. أنشئ أول غرفة وابدأ مجتمعك.</div>';return;}
+ if(!data?.length){list.innerHTML='<div class="empty">لا توجد غرف في هذا التصنيف حالياً.</div>';return;}
  const {data:members}=await supabase.from("liberty_room_members").select("room_id,user_id,role").in("room_id",data.map(r=>r.id));
  list.replaceChildren();
  for(const room of data){
