@@ -44,7 +44,11 @@ console.log(data.answer);
 
 Only send the conversation messages needed for the current support request. Do not send passwords, OAuth client secrets, service-role keys, or private member information.
 
-## 4. Current scope and safety
+## 4. Admin dashboard
+
+The `admin.html` dashboard now has a **مساعد DeepSeek AI** tab. It uses the existing signed-in Supabase client to invoke `liberty-deepseek-assistant`, shows the model response, and keeps a short conversation in page memory only. It does not persist chat history or execute suggested database/admin actions. The UI is available after the dashboard changes are merged and published.
+
+## 5. Current scope and safety
 
 - Supports Arabic, French, and English responses.
 - Uses the DeepSeek Chat API on the server.
@@ -53,6 +57,6 @@ Only send the conversation messages needed for the current support request. Do n
 - The assistant can explain and propose changes; it cannot execute admin actions or database writes.
 - The function has request-size limits but production deployments should add per-user rate limiting and usage monitoring before broad rollout.
 
-## 5. Smoke test
+## 6. Smoke test
 
 After deployment, call the function from the authenticated admin page with a simple request such as `Reply in Arabic with: Liberty Chat AI is connected.`. Verify that a non-admin account receives HTTP 403 and that no API key appears in browser network responses or repository files.
