@@ -84,6 +84,23 @@ npx supabase@latest login
 
 السكريبت ينشر Edge Function ويضع الأسرار في Supabase؛ لا يكتب الأسرار في Git.
 
+## مساعد DeepSeek داخل لوحة الإدارة
+
+- وظيفة Edge Function باسم `liberty-deepseek-assistant` منشورة على Supabase مع التحقق من JWT.
+- الوصول محصور بحساب المالك (دور `owner`) ويُرفض أي حساب آخر برمز HTTP 403.
+- الحد الأقصى 10 طلبات لكل مالك خلال دقيقة واحدة، ويُرفض الطلب الحادي عشر برمز HTTP 429.
+- أضف `DEEPSEEK_API_KEY` من Supabase Dashboard → Project Settings / Edge Functions Secrets (أو صفحة Secrets المتاحة في مشروعك). لا تضع المفتاح في GitHub أو HTML أو APK.
+- افتح `admin.html` بحساب المالك ثم تبويب **مساعد DeepSeek AI**. إذا لم يُضبط المفتاح، ستظهر رسالة إعداد ناقص من الخادم.
+
+## تفعيل LiveKit
+
+وظيفة `liberty-livekit-token` منشورة على Supabase مع التحقق من JWT. لإتاحة الصوت الحقيقي، أضف الأسرار التالية من إعدادات Edge Functions Secrets في Supabase:
+- `LIVEKIT_URL`
+- `LIVEKIT_API_KEY`
+- `LIVEKIT_API_SECRET`
+
+بعد ضبطها، اختبر دخول الصوت من جهازين وحسابين مختلفين. لا تعتبر وجود زر الصوت دليلاً على عمل المكالمة حتى ينجح اختبار جهازين.
+
 ## Android
 يتم إنشاء APK تجريبي عبر GitHub Actions عند تحديث ملفات التطبيق. يُرفع الناتج كـ Artifact باسم `Liberty-Chat-Android-APK` بعد نجاح البناء. لا تعتبر النسخة جاهزة للنشر العام قبل اختبار الدخول والغرف والصلاحيات على جهاز فعلي.
 
