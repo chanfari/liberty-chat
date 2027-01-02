@@ -26,6 +26,8 @@
 9. `supabase/2027-01-02-profile-trigger-and-admin-read-hardening.sql`
 10. `supabase/2027-01-02-enforce-granular-moderation-permissions.sql`
 11. `supabase/2027-01-02-enforce-announcement-and-room-member-permissions.sql`
+12. `supabase/2027-01-02-owner-deepseek-rate-limit.sql`
+13. `supabase/2027-01-02-owner-ai-capability.sql`
 
 لا تنفذ ملف `schema.sql` مرة أخرى كبديل عن ملفات الترقية؛ فهو نسخة الأساس نفسها تقريباً وليس سجل ترحيلات منفصلاً.
 
@@ -68,6 +70,7 @@ supabase secrets set \
 
 ```bash
 supabase functions deploy liberty-livekit-token
+supabase functions deploy liberty-deepseek-assistant
 ```
 
 4. لا تضع `LIVEKIT_API_SECRET` داخل `index.html` أو أي ملف عميل Android.
