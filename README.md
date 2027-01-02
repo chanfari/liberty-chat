@@ -25,6 +25,7 @@
 8. `supabase/admin-rpc-alignment.sql`
 9. `supabase/2027-01-02-profile-trigger-and-admin-read-hardening.sql`
 10. `supabase/2027-01-02-enforce-granular-moderation-permissions.sql`
+11. `supabase/2027-01-02-enforce-announcement-and-room-member-permissions.sql`
 
 لا تنفذ ملف `schema.sql` مرة أخرى كبديل عن ملفات الترقية؛ فهو نسخة الأساس نفسها تقريباً وليس سجل ترحيلات منفصلاً.
 
